@@ -1103,6 +1103,111 @@
       .lang-cur span:not(.chev) { display:none; }
     }
     @media (prefers-reduced-motion: reduce) { * { animation:none !important; scroll-behavior:auto; } }
+
+    /* =====================================================================
+       PAGINA COMPACTA — aceleasi continuturi, impachetate mai strans:
+       fara/cu aplicatia intr-o sectiune, functii pe tab-uri (carusel pe telefon),
+       „Principii" pe un rand, ecranele in evantai, formularele in ferestre.
+       COMPACT PAGE — the same content, packed tighter:
+       without/with the app in one section, features as tabs (carousel on phones),
+       "Principles" on one row, the screens as a fan, the forms in windows.
+       ===================================================================== */
+
+    /* ---- Fara / cu aplicatia (inlocuieste Problema + Solutia + Inainte/dupa) ---- */
+    /* ---- Without / with the app (replaces Problem + Solution + Before/after) ---- */
+    .ba2 { display:grid; grid-template-columns:1fr 1fr; gap:34px; align-items:start; margin-top:34px; text-align:left; }
+    .ba2-col { display:flex; flex-direction:column; gap:16px; }
+    .ba2-tag { align-self:flex-start; font-size:13px; font-weight:800; letter-spacing:.02em; padding:7px 14px; border-radius:999px; }
+    .ba2-before .ba2-tag { color:#9f1239; background:rgba(244,63,94,0.12); }
+    .ba2-after .ba2-tag { color:#fff; background:linear-gradient(150deg,var(--green-2),var(--green)); }
+    .ba2 .prob-vis { padding:6px 4px 22px; }
+    .ba2 .prob-list { gap:10px; }
+    .ba2 .prob-pt { padding:12px 14px; }
+    .ba2 .prob-pt .pp-ic { width:40px; height:40px; font-size:20px; border-radius:12px; }
+    .ba-toggle { display:none; margin:22px auto 0; padding:4px; gap:4px; border-radius:999px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow-sm); width:max-content; max-width:100%; }
+    .bat-btn { border:0; background:none; font:inherit; font-size:14px; font-weight:700; color:var(--muted); padding:9px 16px; border-radius:999px; cursor:pointer; }
+    .bat-btn[aria-selected="true"] { background:linear-gradient(150deg,var(--green-2),var(--green)); color:#fff; box-shadow:0 8px 18px rgba(var(--a1),0.3); }
+    .bat-btn[data-side="before"][aria-selected="true"] { background:linear-gradient(150deg,#fb7185,#e11d48); box-shadow:0 8px 18px rgba(225,29,72,0.28); }
+    @media (max-width:760px){
+      .ba-toggle { display:flex; }
+      .ba2 { grid-template-columns:1fr; margin-top:20px; }
+      .ba2-tag { display:none; }
+      .ba2[data-show="before"] .ba2-after, .ba2[data-show="after"] .ba2-before { display:none; }
+    }
+
+    /* ---- Functii: pe calculator tab-uri (un singur grup deschis), pe telefon carusel ---- */
+    /* ---- Features: tabs on desktop (one group open), carousel on phones ---- */
+    @media (min-width:861px){
+      .tree.tabbed .tree-branches { margin-top:70px; gap:16px; }
+      .tree.tabbed .branch { padding:14px 16px; cursor:pointer; }
+      .tree.tabbed .branch .leaf { display:none; }
+      .tree.tabbed .branch-head { margin:0; padding:0; border:0; justify-content:center; }
+      .tree.tabbed .branch.on { background:linear-gradient(150deg,var(--green-2),var(--green)); border-color:transparent; box-shadow:0 18px 36px rgba(var(--a1),0.3); }
+      .tree.tabbed .branch.on .branch-head { color:#fff; }
+      .tree.tabbed .branch:focus-visible { outline:3px solid var(--lime); outline-offset:3px; }
+      .feat-panel { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:4px 26px; margin-top:16px; padding:10px 22px;
+        background:linear-gradient(155deg,#ffffff,#eef4ee); border:1px solid rgba(255,255,255,0.9); border-radius:20px; box-shadow:0 18px 40px rgba(20,48,31,0.12); }
+      .feat-panel .leaf { border-bottom:0; }
+      html[data-dark] .feat-panel { background:var(--surface); border-color:var(--line); }
+    }
+    @media (max-width:860px){
+      .feat-panel { display:none; }
+      .tree-branches { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:14px; margin:30px -24px 0; padding:6px 24px 18px; scrollbar-width:none; }
+      .tree-branches::-webkit-scrollbar { display:none; }
+      .tree-branches .branch { flex:0 0 82%; scroll-snap-align:center; }
+      .tree-branches .branch:hover { transform:none; }
+    }
+
+    /* ---- „Principii": banda de pastile in loc de faguri ---- */
+    /* ---- "Principles": a band of pills instead of a honeycomb ---- */
+    .hexcomb.mband { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; width:auto; max-width:920px; height:auto; margin:26px auto 0; padding:0; transform:none; }
+    .hexcomb.mband .hex-row { display:contents; }
+    .hexcomb.mband .hex { width:auto; height:auto; clip-path:none; flex-direction:row; gap:9px; padding:10px 18px 10px 12px; border-radius:999px; transform:none; }
+    .hexcomb.mband .hex:hover { transform:translateY(-2px); }
+    .hexcomb.mband .hex .hx-ic { width:30px; height:30px; margin:0; animation:none; }
+    .hexcomb.mband .hex .hx-ic svg { width:20px; height:20px; }
+    .hexcomb.mband .hex b { font-size:14px; white-space:nowrap; }
+    section.metrics:has(.mband) { padding-top:56px; padding-bottom:56px; }
+
+    /* ---- Ecranele aplicatiei in evantai ---- */
+    /* ---- The app's screens as a fan ---- */
+    .fan { position:relative; height:560px; max-width:820px; margin:34px auto 0; }
+    #screens { overflow-x:clip; } /* telefoanele rotite nu imping pagina lateral / rotated phones never push the page sideways */
+    .fan-ph { position:absolute; left:50%; top:24px; width:236px; cursor:pointer; transform-origin:50% 115%;
+      transition:transform .5s cubic-bezier(.3,.7,.2,1), filter .5s; outline:none; }
+    .fan-ph .phone { width:100%; padding:10px; border-radius:34px; }
+    .fan-ph .phone-screen { border-radius:26px; min-height:400px; }
+    .fan-ph:not(.on) { filter:brightness(.93) saturate(.9); }
+    .fan-ph:focus-visible .phone { outline:3px solid var(--lime); outline-offset:4px; }
+    .fan-cap { text-align:center; max-width:460px; margin:4px auto 0; min-height:64px; }
+    .fan-cap h3 { font-size:18px; margin-bottom:4px; } .fan-cap p { color:var(--muted); font-size:14.5px; }
+    .fan-cap > div { display:none; } .fan-cap > div.on { display:block; animation:paneIn .35s ease; }
+    #screens .tabs { margin-top:18px; }
+    @media (max-width:640px){
+      .fan { height:470px; }
+      .fan-ph { width:172px; } .fan-ph .phone-screen { min-height:300px; }
+      .fan-ph .pm-body { padding:11px; } .fan-ph .pm-top { padding:11px 12px; }
+      .fan-ph .pm-score { flex-wrap:wrap; gap:8px; } .fan-ph .pm-verdict { min-width:0; }
+      #screens .tab-btn span { display:none; } #screens .tab-btn { padding:10px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce){ .fan-ph { transition:none; } }
+
+    /* ---- Ferestrele cu formulare (recenzie, contact) ---- */
+    /* ---- The windows with forms (review, contact) ---- */
+    dialog.zdlg { border:0; padding:0; margin:auto; border-radius:22px; background:var(--surface-2, #f6faf5); color:var(--ink);
+      width:min(1040px, calc(100% - 20px)); max-height:92vh; box-shadow:var(--shadow-lg); overflow:hidden; }
+    dialog.zdlg::backdrop { background:rgba(10,20,15,0.55); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+    html:has(dialog.zdlg[open]) { overflow:hidden; }
+    .zdlg-scroll { overflow:auto; max-height:92vh; padding:22px; }
+    .zdlg-x { position:sticky; top:0; float:right; z-index:5; width:38px; height:38px; margin:-6px -6px 0 10px; border-radius:50%; border:1px solid var(--line);
+      background:var(--surface); color:var(--ink); font-size:15px; cursor:pointer; box-shadow:var(--shadow-sm); }
+    .zdlg-x:focus-visible { outline:3px solid var(--lime); outline-offset:2px; }
+    .zdlg .rv-wrap, .zdlg .form-wrap { margin-top:0; }
+    .zdlg .reveal { opacity:1 !important; transform:none !important; }
+    .contact-strip { display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px; }
+    .contact-strip p { max-width:560px; color:var(--muted); }
+    section#contact:has(.contact-strip) { padding-top:64px; padding-bottom:64px; }
+    @media (max-width:600px){ .zdlg-scroll { padding:16px; } }
   </style>
 </head>
 <body>
@@ -1246,14 +1351,22 @@
     </div>
   </div>
 
-  <!-- ===== Problem ===== -->
-  <section>
+  <!-- ===== Fara / cu aplicatia (Problema + Solutia + Inainte/dupa, intr-o singura sectiune) ===== -->
+<!-- ===== Without / with the app (Problem + Solution + Before/after, in a single section) ===== -->
+  <section id="diff">
     <div class="wrap center">
-      <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19L12 4Z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17.4" x2="12" y2="17.4"/></svg><span data-i18n="probEyebrow">Problema</span></span>
+      <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="baEyebrow">Diferența</span></span>
       <h2 data-i18n="probTitle" style="margin-top:14px">Etichetele sunt greu de descifrat</h2>
       <p class="lead" data-i18n="probSub">Listele de ingrediente sunt lungi, codurile E par un cifru, iar informația e împrăștiată. E greu să știi rapid dacă un produs e o alegere bună — mai ales pentru copii.</p>
-      <div class="prob-split">
-        <div class="prob-vis">
+      <!-- pe telefon se vede o singura coloana; comutatorul alege care / on phones one column shows; the switch picks which -->
+      <div class="ba-toggle" role="tablist">
+        <button type="button" class="bat-btn" data-side="before" role="tab" aria-selected="true"><span data-i18n="baBefore">⬡ Fără aplicație</span></button>
+        <button type="button" class="bat-btn" data-side="after" role="tab" aria-selected="false"><span data-i18n="baAfter">⬢ Cu aplicația</span></button>
+      </div>
+      <div class="ba2" data-show="before">
+        <div class="ba2-col ba2-before">
+          <span class="ba2-tag" data-i18n="baBefore">⬡ Fără aplicație</span>
+          <div class="prob-vis">
           <div class="prob-label">
             <div class="pl-h">▌║▌▌║▌║║▌ &nbsp;5&nbsp;901234&nbsp;567890</div>
             <div data-i18n-html="probIng1">zahăr, ulei de palmier, <span class="pl-e">E150d</span>, lapte praf,</div>
@@ -1267,30 +1380,15 @@
           </div>
           <span class="prob-tag">🔍 E150d? E471? E322?</span>
         </div>
-        <div class="prob-list">
+          <div class="prob-list">
           <div class="prob-pt"><span class="pp-ic ico" data-ico="flask"></span><div><h3 data-i18n="prob1t">Coduri E de neînțeles</h3><p data-i18n="prob1d">„E150d", „E471" — fără context, nu spun nimic despre risc sau utilizare.</p></div></div>
           <div class="prob-pt"><span class="pp-ic ico" data-ico="folder"></span><div><h3 data-i18n="prob2t">Informație fragmentată</h3><p data-i18n="prob2d">Scor, aditivi, nutriție, ambalaj — de obicei le cauți în locuri diferite.</p></div></div>
           <div class="prob-pt"><span class="pp-ic ico" data-ico="bolt"></span><div><h3 data-i18n="prob3t">Decizii la raft, pe grabă</h3><p data-i18n="prob3d">Ai câteva secunde să decizi, fără timp de citit etichete cu litere mici.</p></div></div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== Solution (split) ===== -->
-  <section style="background:var(--surface); border-top:1px solid var(--line); border-bottom:1px solid var(--line)">
-    <div class="wrap split">
-      <div>
-        <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.6.6-1 1.3-1 2.1H9c0-.8-.4-1.5-1-2.1A6 6 0 0 1 12 3Z"/></svg><span data-i18n="solEyebrow">Soluția</span></span>
-        <h2 data-i18n="solTitle" style="margin-top:14px">Tot ce contează, dintr-o singură scanare</h2>
-        <p data-i18n="solSub" style="margin-top:12px">Zelynta adună scorul, aditivii explicați, valorile nutriționale, avertismentele și alternativele într-un singur card clar, ușor de citit pe telefon.</p>
-        <ul class="check-list">
-          <li data-i18n="sol1">Scor de sănătate clar, de la 0 la 100</li>
-          <li data-i18n="sol2">Fiecare aditiv cu nivel de risc și explicație</li>
-          <li data-i18n="sol3">Avertismente pentru ulei de palmier și ambalaj</li>
-          <li data-i18n="sol4">Alternative mai bune și recomandări pe categorie</li>
-        </ul>
-      </div>
-      <div class="sol-card">
+        </div>
+        <div class="ba2-col ba2-after">
+          <span class="ba2-tag" data-i18n="baAfter">⬢ Cu aplicația</span>
+          <div class="sol-card">
         <div class="sol-glow"></div>
         <div class="sol-head">
           <div class="sol-ring">
@@ -1308,6 +1406,8 @@
           <div class="sol-feat"><span class="sf-ic ico" data-ico="flask"></span><div><b data-i18n="solP2t">Aditivi explicați</b><small data-i18n="solP2d">ce e, unde apare, ce spun normele UE</small></div><span class="sf-chev">›</span></div>
           <div class="sol-feat"><span class="sf-ic ico" data-ico="chart"></span><div><b data-i18n="solP3t">Nutriție vizuală</b><small data-i18n="solP3d">zahăr, sare, grăsimi saturate</small></div><span class="sf-chev">›</span></div>
           <div class="sol-feat"><span class="sf-ic ico" data-ico="leaf"></span><div><b data-i18n="solP4t">Alternative mai bune</b><small data-i18n="solP4d">produse similare cu scor mai mare</small></div><span class="sf-chev">›</span></div>
+        </div>
+      </div>
         </div>
       </div>
     </div>
@@ -1473,74 +1573,80 @@
       <div class="rv-note">
         <span class="rv-note-badge"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12 3.2l2.6 5.3 5.8.9-4.2 4.1 1 5.8L12 16.6l-5.2 2.7 1-5.8L3.6 9.4l5.8-.9L12 3.2Z"/></svg> 0 / 0</span>
         <span class="rv-note-txt" data-i18n="rvEmpty">Primele recenzii vor apărea aici după publicare și moderare.</span>
-        <a class="btn btn-primary rv-note-cta" href="#rvForm" data-i18n="rvFormTitle">Scrie o recenzie</a>
+        <button type="button" class="btn btn-primary rv-note-cta" data-open-dlg="dlgReview" data-i18n="rvFormTitle">Scrie o recenzie</button>
       </div>
 
-      <!-- formular + preview live -->
-      <div class="rv-wrap">
-        <form class="rv-form" id="rvForm" novalidate>
-          <h3 data-i18n="rvFormTitle">Scrie o recenzie</h3>
-          <!-- honeypot anti-spam -->
-          <div class="rv-hp" aria-hidden="true"><label>Lasă gol<input type="text" id="rvHp" tabindex="-1" autocomplete="off" /></label></div>
-
-          <div class="field" id="rvfName"><label for="rvName" data-i18n="rvName">Nume</label><input id="rvName" type="text" autocomplete="name" maxlength="60" /><div class="msg" data-i18n="rvErrName">Completează numele.</div></div>
-          <div class="field"><label for="rvNick" data-i18n="rvNick">Nickname (opțional)</label><input id="rvNick" type="text" maxlength="40" /><small class="hint" data-i18n="rvNickHint">Dacă îl completezi, va fi afișat în locul numelui.</small></div>
-
-          <div class="field">
-            <label data-i18n="rvAvatar">Avatar (opțional)</label>
-            <div class="rv-avrow">
-              <span class="rv-av" id="rvAvBig" aria-hidden="true">—</span>
-              <div>
-                <label class="btn btn-ghost rv-avbtn" for="rvAvatar" data-i18n="rvAvatarBtn">Alege imagine</label>
-                <input id="rvAvatar" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-i18n-aria="rvAvatarAria" aria-label="Încarcă un avatar" />
-                <small class="hint" data-i18n="rvAvatarHint">JPG, PNG sau WEBP, max 2 MB. Afișat doar dacă accepți publicarea.</small>
-              </div>
-            </div>
-          </div>
-
-          <div class="field" id="rvfRating">
-            <label data-i18n="rvRating">Rating</label>
-            <fieldset class="stars" id="rvStars" data-i18n-aria="rvStarsAria" aria-label="Rating în stele, de la 1 la 5">
-              <input class="sr-only" type="radio" id="rvS5" name="rvRating" value="5" /><label for="rvS5" title="5"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
-              <input class="sr-only" type="radio" id="rvS4" name="rvRating" value="4" /><label for="rvS4" title="4"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
-              <input class="sr-only" type="radio" id="rvS3" name="rvRating" value="3" /><label for="rvS3" title="3"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
-              <input class="sr-only" type="radio" id="rvS2" name="rvRating" value="2" /><label for="rvS2" title="2"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
-              <input class="sr-only" type="radio" id="rvS1" name="rvRating" value="1" /><label for="rvS1" title="1"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
-            </fieldset>
-            <small class="hint" id="rvStarsLive" role="status" aria-live="polite" data-i18n="rvRatingHint">Apasă stelele (1–5).</small>
-            <div class="msg" id="rvRatingMsg" data-i18n="rvErrRating">Alege un rating.</div>
-          </div>
-
-          <div class="field"><label for="rvTitle" data-i18n="rvReviewTitle">Titlu (opțional)</label><input id="rvTitle" type="text" maxlength="70" /></div>
-          <div class="field" id="rvfText"><label for="rvText" data-i18n="rvReviewText">Recenzia ta</label><textarea id="rvText" maxlength="600"></textarea><div class="rv-count"><small class="hint" data-i18n="rvTextHint">Între 10 și 600 de caractere.</small><span class="rv-counter" id="rvCounter">0 / 600</span></div><div class="msg" data-i18n="rvErrText">Scrie minim 10 caractere.</div></div>
-
-          <label class="consent"><input type="checkbox" id="rvPrivacy" /><span data-i18n-html="rvConsentPrivacy">Sunt de acord cu <a href="legal/privacy.html">Politica de confidențialitate</a>. (obligatoriu)</span></label>
-          <label class="consent"><input type="checkbox" id="rvPublic" /><span data-i18n="rvConsentPublic">Sunt de acord cu publicarea numelui/nickname-ului și a avatarului. (obligatoriu)</span></label>
-          <label class="consent"><input type="checkbox" id="rvMkt" /><span data-i18n="rvConsentMarketing">Vreau să primesc, opțional, noutăți. (separat)</span></label>
-
-          <button type="submit" class="btn btn-primary" id="rvSubmit" style="width:100%" data-i18n="rvSubmit">Trimite recenzia</button>
-          <p class="hint" style="margin-top:8px" data-i18n="rvModerationNote">Recenziile pot fi moderate înainte de publicare. Nu afișăm e-mailul tău.</p>
-          <div class="form-status" id="rvStatus" role="status" aria-live="polite"></div>
-        </form>
-
-        <aside class="rv-preview" aria-hidden="true">
-          <span class="rv-preview-label" data-i18n="rvPreviewTitle">Previzualizare</span>
-          <div class="rev-card rv-live">
-            <div class="quote">”</div>
-            <strong class="rv-live-title" id="rvpTitle"></strong>
-            <p class="rv-live-text" id="rvpText" data-i18n="rvPreviewText">Recenzia ta va apărea aici, pe măsură ce scrii.</p>
-            <div class="rev-who">
-              <div class="rev-av" id="rvpAv">—</div>
-              <div>
-                <b id="rvpName" data-i18n="rvPreviewName">Numele tău</b>
-                <span class="rv-live-stars" id="rvpStars">★★★★★</span>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
     </div>
   </section>
+  <!-- Formularul de recenzie, intr-o fereastra / The review form, in a window -->
+  <dialog class="zdlg" id="dlgReview" aria-labelledby="rvFormH">
+    <div class="zdlg-scroll">
+      <button type="button" class="zdlg-x" data-close-dlg data-ztxt="close" aria-label="Închide">✕</button>
+        <!-- formular + preview live -->
+        <div class="rv-wrap">
+          <form class="rv-form" id="rvForm" novalidate>
+            <h3 id="rvFormH" data-i18n="rvFormTitle">Scrie o recenzie</h3>
+            <!-- honeypot anti-spam -->
+            <div class="rv-hp" aria-hidden="true"><label>Lasă gol<input type="text" id="rvHp" tabindex="-1" autocomplete="off" /></label></div>
+  
+            <div class="field" id="rvfName"><label for="rvName" data-i18n="rvName">Nume</label><input id="rvName" type="text" autocomplete="name" maxlength="60" /><div class="msg" data-i18n="rvErrName">Completează numele.</div></div>
+            <div class="field"><label for="rvNick" data-i18n="rvNick">Nickname (opțional)</label><input id="rvNick" type="text" maxlength="40" /><small class="hint" data-i18n="rvNickHint">Dacă îl completezi, va fi afișat în locul numelui.</small></div>
+  
+            <div class="field">
+              <label data-i18n="rvAvatar">Avatar (opțional)</label>
+              <div class="rv-avrow">
+                <span class="rv-av" id="rvAvBig" aria-hidden="true">—</span>
+                <div>
+                  <label class="btn btn-ghost rv-avbtn" for="rvAvatar" data-i18n="rvAvatarBtn">Alege imagine</label>
+                  <input id="rvAvatar" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-i18n-aria="rvAvatarAria" aria-label="Încarcă un avatar" />
+                  <small class="hint" data-i18n="rvAvatarHint">JPG, PNG sau WEBP, max 2 MB. Afișat doar dacă accepți publicarea.</small>
+                </div>
+              </div>
+            </div>
+  
+            <div class="field" id="rvfRating">
+              <label data-i18n="rvRating">Rating</label>
+              <fieldset class="stars" id="rvStars" data-i18n-aria="rvStarsAria" aria-label="Rating în stele, de la 1 la 5">
+                <input class="sr-only" type="radio" id="rvS5" name="rvRating" value="5" /><label for="rvS5" title="5"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
+                <input class="sr-only" type="radio" id="rvS4" name="rvRating" value="4" /><label for="rvS4" title="4"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
+                <input class="sr-only" type="radio" id="rvS3" name="rvRating" value="3" /><label for="rvS3" title="3"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
+                <input class="sr-only" type="radio" id="rvS2" name="rvRating" value="2" /><label for="rvS2" title="2"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
+                <input class="sr-only" type="radio" id="rvS1" name="rvRating" value="1" /><label for="rvS1" title="1"><svg viewBox="0 0 24 24"><path d="m12 2 2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></label>
+              </fieldset>
+              <small class="hint" id="rvStarsLive" role="status" aria-live="polite" data-i18n="rvRatingHint">Apasă stelele (1–5).</small>
+              <div class="msg" id="rvRatingMsg" data-i18n="rvErrRating">Alege un rating.</div>
+            </div>
+  
+            <div class="field"><label for="rvTitle" data-i18n="rvReviewTitle">Titlu (opțional)</label><input id="rvTitle" type="text" maxlength="70" /></div>
+            <div class="field" id="rvfText"><label for="rvText" data-i18n="rvReviewText">Recenzia ta</label><textarea id="rvText" maxlength="600"></textarea><div class="rv-count"><small class="hint" data-i18n="rvTextHint">Între 10 și 600 de caractere.</small><span class="rv-counter" id="rvCounter">0 / 600</span></div><div class="msg" data-i18n="rvErrText">Scrie minim 10 caractere.</div></div>
+  
+            <label class="consent"><input type="checkbox" id="rvPrivacy" /><span data-i18n-html="rvConsentPrivacy">Sunt de acord cu <a href="legal/privacy.html">Politica de confidențialitate</a>. (obligatoriu)</span></label>
+            <label class="consent"><input type="checkbox" id="rvPublic" /><span data-i18n="rvConsentPublic">Sunt de acord cu publicarea numelui/nickname-ului și a avatarului. (obligatoriu)</span></label>
+            <label class="consent"><input type="checkbox" id="rvMkt" /><span data-i18n="rvConsentMarketing">Vreau să primesc, opțional, noutăți. (separat)</span></label>
+  
+            <button type="submit" class="btn btn-primary" id="rvSubmit" style="width:100%" data-i18n="rvSubmit">Trimite recenzia</button>
+            <p class="hint" style="margin-top:8px" data-i18n="rvModerationNote">Recenziile pot fi moderate înainte de publicare. Nu afișăm e-mailul tău.</p>
+            <div class="form-status" id="rvStatus" role="status" aria-live="polite"></div>
+          </form>
+  
+          <aside class="rv-preview" aria-hidden="true">
+            <span class="rv-preview-label" data-i18n="rvPreviewTitle">Previzualizare</span>
+            <div class="rev-card rv-live">
+              <div class="quote">”</div>
+              <strong class="rv-live-title" id="rvpTitle"></strong>
+              <p class="rv-live-text" id="rvpText" data-i18n="rvPreviewText">Recenzia ta va apărea aici, pe măsură ce scrii.</p>
+              <div class="rev-who">
+                <div class="rev-av" id="rvpAv">—</div>
+                <div>
+                  <b id="rvpName" data-i18n="rvPreviewName">Numele tău</b>
+                  <span class="rv-live-stars" id="rvpStars">★★★★★</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+    </div>
+  </dialog>
 
   <!-- ===== Trust metrics (etichete neutre, fără cifre inventate) ===== -->
 <!-- ===== Trust metrics (neutral labels, no made-up numbers) ===== -->
@@ -1548,7 +1654,7 @@
     <div class="wrap">
       <div class="center"><span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 3 7.5 7 9 4-1.5 7-4.7 7-9V6l-7-3Z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="mEyebrow">De ce să ai încredere</span></span>
         <h2 data-i18n="mTitle" style="margin-top:14px">Principii, nu promisiuni</h2></div>
-      <div class="hexcomb">
+      <div class="hexcomb mband">
         <div class="hex-row r1">
           <div class="hex" tabindex="0" role="button" data-grad="linear-gradient(135deg,#fbbf24,#f59e0b)" data-bullets="f1t,f2t" style="background:linear-gradient(150deg,#fbbf24,#f59e0b)"><span class="hx-ic ico" data-ico="bolt"></span><b data-i18n="m1">Scanare rapidă</b></div>
           <div class="hex" tabindex="0" role="button" data-grad="linear-gradient(135deg,#60a5fa,#2563eb)" data-bullets="f3t,f4t,f5t,f6t" style="background:linear-gradient(150deg,#60a5fa,#2563eb)"><span class="hx-ic ico" data-ico="folder"></span><b data-i18n="m2">Date organizate</b></div>
@@ -1563,41 +1669,9 @@
     </div>
   </section>
 
-  <!-- ===== Before / After ===== -->
-  <section>
-    <div class="wrap">
-      <div class="center"><span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="baEyebrow">Diferența</span></span>
-        <h2 data-i18n="baTitle" style="margin-top:14px">Înainte și după</h2></div>
-      <div class="grid ba">
-        <div class="ba-col ba-before">
-          <span class="ba-foil" aria-hidden="true"></span>
-          <h3 data-i18n="baBefore">⬡ Fără aplicație</h3>
-          <ul class="ba-list">
-            <li data-i18n="bf1">Citești manual eticheta cu litere mici</li>
-            <li data-i18n="bf2">Informația e împrăștiată în mai multe locuri</li>
-            <li data-i18n="bf3">Verificare lentă, la raft</li>
-            <li data-i18n="bf4">Ușor de scăpat un aditiv sau un avertisment</li>
-            <li data-i18n="bf5">Fără un istoric al produselor verificate</li>
-          </ul>
-        </div>
-        <div class="ba-vs" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
-        <div class="ba-col ba-after">
-          <span class="ba-foil" aria-hidden="true"></span>
-          <h3 data-i18n="baAfter">⬢ Cu aplicația</h3>
-          <ul class="ba-list">
-            <li data-i18n="ba1">Scanare rapidă a codului sau a ingredientelor</li>
-            <li data-i18n="ba2">Rezultat structurat într-un singur card</li>
-            <li data-i18n="ba3">Scor, aditivi, nutriție și avertismente la un loc</li>
-            <li data-i18n="ba4">Alternative și recomandări clare</li>
-            <li data-i18n="ba5">Istoric și favorite pe dispozitiv</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== UI Showcase (tabs) ===== -->
-  <section style="background:var(--surface); border-top:1px solid var(--line); border-bottom:1px solid var(--line)">
+  <!-- ===== Ecranele aplicatiei, in evantai ===== -->
+<!-- ===== The app's screens, as a fan ===== -->
+  <section id="screens" style="background:var(--surface); border-top:1px solid var(--line); border-bottom:1px solid var(--line)">
     <div class="wrap">
       <div class="center"><span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><line x1="10.5" y1="18" x2="13.5" y2="18"/></svg><span data-i18n="shEyebrow">Interfața</span></span>
         <h2 data-i18n="shTitle" style="margin-top:14px">Ecrane reale, clare și aerisite</h2>
@@ -1608,47 +1682,52 @@
         <button class="tab-btn" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5l3 2"/></svg><span data-i18n="tabHistory">Istoric</span></button>
         <button class="tab-btn" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="9" cy="8" r="2.4"/><circle cx="15" cy="16" r="2.4"/></svg><span data-i18n="tabSettings">Setări</span></button>
       </div>
-
-      <div class="show-grid">
-        <div class="show-visual">
-          <div class="stand">
-          <div class="phone" style="width:280px">
-            <div class="phone-screen">
-              <div class="pm-top"><img src="icon.png" alt="" /><b>Zelynta</b></div>
-              <!-- scan -->
-              <div class="tab-pane active" data-pane="scan"><div class="pm-body">
+      <div class="fan" id="fan">
+        <div class="fan-ph" data-i="0" role="button" tabindex="0">
+          <div class="phone"><div class="phone-screen">
+            <div class="pm-top"><img src="icon.png" alt="" /><b>Zelynta</b></div>
+            <div class="pm-body">
                 <div class="pm-card" style="background:#0f1511; color:#fff; text-align:center; padding:34px 14px">
                   <div class="ico" data-ico="scan" style="font-size:30px; color:#85BB2F; margin:0 auto"></div>
                   <div style="margin-top:8px; font-size:13px; color:#cfe0d2" data-i18n="shScanCap">Îndreaptă camera spre codul de bare</div>
                   <div style="margin-top:14px; height:54px; border:2px solid #85BB2F; border-radius:10px"></div>
                 </div>
-              </div></div>
-              <!-- result -->
-              <div class="tab-pane" data-pane="result"><div class="pm-body">
+              </div>
+          </div></div>
+        </div>
+        <div class="fan-ph" data-i="1" role="button" tabindex="0">
+          <div class="phone"><div class="phone-screen">
+            <div class="pm-top"><img src="icon.png" alt="" /><b>Zelynta</b></div>
+            <div class="pm-body">
                 <div class="pm-card"><div class="pm-score"><div class="ring"><i>78</i></div><div class="pm-verdict"><b data-i18n="shResVerdict">Moderat</b><span data-i18n="mockScoreCap">scor de sănătate / 100</span></div></div>
                   <div class="pm-chips" style="margin-top:12px"><span class="chip ok">E322</span><span class="chip warn">E150d</span><span class="chip bad">E171</span></div></div>
-              </div></div>
-              <!-- history -->
-              <div class="tab-pane" data-pane="history"><div class="pm-body">
+              </div>
+          </div></div>
+        </div>
+        <div class="fan-ph" data-i="2" role="button" tabindex="0">
+          <div class="phone"><div class="phone-screen">
+            <div class="pm-top"><img src="icon.png" alt="" /><b>Zelynta</b></div>
+            <div class="pm-body">
                 <div class="pm-card pm-prod"><div class="pm-thumb ico" data-ico="receipt" style="font-size:18px; color:#C2410C"></div><div style="flex:1"><h4 data-i18n="shHist1">Produs scanat</h4><span data-i18n="shHistAgo">recent</span></div><b style="color:#038141">82</b></div>
                 <div class="pm-card pm-prod"><div class="pm-thumb ico" data-ico="leaf" style="font-size:18px;color:#2E7D32;background:linear-gradient(135deg,#cfe6cf,#9ed59e)"></div><div style="flex:1"><h4 data-i18n="shHist2">Produs scanat</h4><span data-i18n="shHistAgo2">recent</span></div><b style="color:#EE8100">54</b></div>
-              </div></div>
-              <!-- settings -->
-              <div class="tab-pane" data-pane="settings"><div class="pm-body">
+              </div>
+          </div></div>
+        </div>
+        <div class="fan-ph" data-i="3" role="button" tabindex="0">
+          <div class="phone"><div class="phone-screen">
+            <div class="pm-top"><img src="icon.png" alt="" /><b>Zelynta</b></div>
+            <div class="pm-body">
                 <div class="pm-card" style="display:flex; justify-content:space-between; align-items:center"><span style="font-size:13px" data-i18n="shSetTheme">Mod întunecat</span><span class="ico" data-ico="moon" style="font-size:18px; color:var(--green)"></span></div>
                 <div class="pm-card" style="display:flex; justify-content:space-between; align-items:center"><span style="font-size:13px" data-i18n="shSetLang">Limbă</span><span class="ico" data-ico="globe" style="font-size:18px; color:var(--green)"></span></div>
-              </div></div>
-            </div>
-          </div>
-          <div class="stand-neck"></div>
-          <div class="stand-base"></div>
-          </div>
+              </div>
+          </div></div>
         </div>
-        <div class="show-side">
-          <div class="card"><span class="ic ico" data-ico="scan"></span><h3 data-i18n="sb1t">Scanare directă</h3><p data-i18n="sb1d">Cameră cu detecție cod de bare și citire ingrediente.</p></div>
-          <div class="card"><span class="ic ico" data-ico="receipt"></span><h3 data-i18n="sb2t">Rezultat clar</h3><p data-i18n="sb2d">Scor, aditivi și avertismente într-un singur card.</p></div>
-          <div class="card"><span class="ic ico" data-ico="folder"></span><h3 data-i18n="sb3t">Istoric & setări</h3><p data-i18n="sb3d">Produse salvate, temă întunecată și alegerea limbii.</p></div>
-        </div>
+      </div>
+      <div class="fan-cap" aria-live="polite">
+        <div data-i="0" class="on"><h3 data-i18n="sb1t">Scanare directă</h3><p data-i18n="sb1d">Cameră cu detecție cod de bare și citire ingrediente.</p></div>
+        <div data-i="1"><h3 data-i18n="sb2t">Rezultat clar</h3><p data-i18n="sb2d">Scor, aditivi și avertismente într-un singur card.</p></div>
+        <div data-i="2"><h3 data-i18n="sb3t">Istoric & setări</h3><p data-i18n="sb3d">Produse salvate, temă întunecată și alegerea limbii.</p></div>
+        <div data-i="3"><h3 data-i18n="sb3t">Istoric & setări</h3><p data-i18n="sb3d">Produse salvate, temă întunecată și alegerea limbii.</p></div>
       </div>
     </div>
   </section>
@@ -1658,11 +1737,22 @@
 
   <!-- ===== Contact ===== -->
   <section id="contact">
-    <div class="wrap">
+    <div class="wrap contact-strip">
+      <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7l7.5 5.5L19.5 7"/></svg><span data-i18n="ctEyebrow">Contact</span></span>
+      <h2 data-i18n="ctTitle">Ai o întrebare sau o sugestie?</h2>
+      <p data-i18n="ctSub">Scrie-ne. Trimiterea deschide aplicația ta de e-mail — nu folosim trackere și nu trimitem date fără consimțământ.</p>
+      <button type="button" class="btn btn-primary" data-open-dlg="dlgContact" style="display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7l7.5 5.5L19.5 7"/></svg><span data-ztxt="write">Scrie-ne</span></button>
+    </div>
+  </section>
+
+  <!-- Formularul de contact, intr-o fereastra / The contact form, in a window -->
+  <dialog class="zdlg" id="dlgContact" aria-labelledby="ctTitleDlg">
+    <div class="zdlg-scroll">
+      <button type="button" class="zdlg-x" data-close-dlg data-ztxt="close" aria-label="Închide">✕</button>
       <div class="grid form-wrap">
         <div>
           <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7l7.5 5.5L19.5 7"/></svg><span data-i18n="ctEyebrow">Contact</span></span>
-          <h2 data-i18n="ctTitle" style="margin-top:14px">Ai o întrebare sau o sugestie?</h2>
+          <h2 id="ctTitleDlg" data-i18n="ctTitle" style="margin-top:14px">Ai o întrebare sau o sugestie?</h2>
           <p data-i18n="ctSub" style="margin-top:12px">Scrie-ne. Trimiterea deschide aplicația ta de e-mail — nu folosim trackere și nu trimitem date fără consimțământ.</p>
           <div class="masc-wrap">
             <div class="mascot m-idle" id="mascot">
@@ -1699,7 +1789,7 @@
         </form>
       </div>
     </div>
-  </section>
+  </dialog>
 
   <!-- ===== The Healing Web (teaser către pagina dedicată) ===== -->
 <!-- ===== The Healing Web (teaser to the dedicated page) ===== -->
@@ -4694,6 +4784,7 @@
       try{ localStorage.setItem("zelynta_lang", code); }catch(e){}
       if(window.__refreshMascot) window.__refreshMascot();
       if(window.__refreshReview) window.__refreshReview();
+      if(window.__refreshCompact) window.__refreshCompact();
       if(window.__refreshPrompter) window.__refreshPrompter();
       if(window.__refreshTabTitle) window.__refreshTabTitle();
       if(window.__refreshBot) window.__refreshBot();
@@ -5045,6 +5136,102 @@
       const io=new IntersectionObserver((ents)=>{ ents.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); },{threshold:0.12, rootMargin:"0px 0px -6% 0px"});
       els.forEach(el=>io.observe(el));
     }
+
+    /* ---------- pagina compacta: ferestre, fara/cu aplicatia, tab-uri functii, evantai ---------- */
+    /* ---------- compact page: windows, without/with the app, feature tabs, fan ---------- */
+    (function(){
+      // cuvintele noi, putine, in cele 12 limbi / the few new words, in the 12 languages
+      var ZT={
+        ro:{close:"Închide",write:"Scrie-ne"}, en:{close:"Close",write:"Write to us"}, fr:{close:"Fermer",write:"Écrivez-nous"},
+        it:{close:"Chiudi",write:"Scrivici"}, es:{close:"Cerrar",write:"Escríbenos"}, de:{close:"Schließen",write:"Schreib uns"},
+        ru:{close:"Закрыть",write:"Напишите нам"}, pl:{close:"Zamknij",write:"Napisz do nas"}, nl:{close:"Sluiten",write:"Schrijf ons"},
+        bg:{close:"Затвори",write:"Пишете ни"}, el:{close:"Κλείσιμο",write:"Γράψτε μας"}, sq:{close:"Mbyll",write:"Na shkruani"}};
+      function zt(){ return ZT[document.documentElement.lang]||ZT.en; }
+      function texts(){
+        var t=zt();
+        document.querySelectorAll("[data-ztxt]").forEach(function(el){
+          var k=el.getAttribute("data-ztxt"); if(!t[k]) return;
+          if(el.classList.contains("zdlg-x")) el.setAttribute("aria-label",t[k]); else el.textContent=t[k];
+        });
+      }
+
+      // ---- ferestrele cu formulare / the form windows ----
+      document.addEventListener("click",function(e){
+        var o=e.target.closest("[data-open-dlg]");
+        if(o){ var d=document.getElementById(o.getAttribute("data-open-dlg"));
+          if(d){ e.preventDefault(); if(typeof d.showModal==="function"){ if(!d.open) d.showModal(); } else d.setAttribute("open","");
+            var first=d.querySelector("input,select,textarea"); if(first) setTimeout(function(){ first.focus({preventScroll:true}); },60); }
+          return; }
+        var c=e.target.closest("[data-close-dlg]"); if(c){ var dd=c.closest("dialog"); if(dd) dd.close(); return; }
+        // clic pe fundalul intunecat inchide / a click on the dark backdrop closes
+        if(e.target.matches && e.target.matches("dialog.zdlg")) e.target.close();
+      });
+
+      // ---- fara / cu aplicatia (comutatorul conteaza doar pe telefon) ----
+      // ---- without / with the app (the switch only matters on phones) ----
+      var ba=document.querySelector("#diff .ba2");
+      document.querySelectorAll("#diff .bat-btn").forEach(function(b){
+        b.addEventListener("click",function(){
+          var side=b.getAttribute("data-side"); if(ba) ba.setAttribute("data-show",side);
+          document.querySelectorAll("#diff .bat-btn").forEach(function(x){ x.setAttribute("aria-selected",String(x===b)); });
+        });
+      });
+
+      // ---- functii: pe calculator, apasarea pe un grup il deschide dedesubt ----
+      // ---- features: on desktop, clicking a group opens it underneath ----
+      var tree=document.querySelector("#features .tree");
+      if(tree){
+        var br=[].slice.call(tree.querySelectorAll(".branch")), panel=document.createElement("div"), cur=0;
+        panel.className="feat-panel"; panel.setAttribute("role","tabpanel"); tree.appendChild(panel); tree.classList.add("tabbed");
+        var wide=matchMedia("(min-width:861px)");
+        var showFeat=function(i){
+          cur=i;
+          br.forEach(function(b,j){ b.classList.toggle("on",j===i); b.setAttribute("aria-selected",String(j===i)); });
+          panel.innerHTML=""; br[i].querySelectorAll(".leaf").forEach(function(l){ panel.appendChild(l.cloneNode(true)); });
+        };
+        br.forEach(function(b,i){
+          b.setAttribute("role","tab"); b.setAttribute("tabindex","0");
+          b.addEventListener("click",function(){ if(wide.matches) showFeat(i); });
+          b.addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&wide.matches){ e.preventDefault(); showFeat(i); } });
+        });
+        showFeat(0);
+        window.__refreshFeat=function(){ showFeat(cur); };
+      }
+
+      // ---- evantaiul de ecrane / the fan of screens ----
+      var fan=document.getElementById("fan");
+      if(fan){
+        var ph=[].slice.call(fan.querySelectorAll(".fan-ph")), caps=[].slice.call(document.querySelectorAll(".fan-cap > div"));
+        var tabMap={scan:0,result:1,history:2,settings:3}, active=0, narrow=matchMedia("(max-width:640px)");
+        var layout=function(){
+          // pozitii fixe, desfacute simetric (ca un evantai); cel ales se ridica in fata
+          // fixed positions, spread symmetrically (like a fan); the chosen one rises to the front
+          var step=narrow.matches?38:118, rot=narrow.matches?7:10, mid=(ph.length-1)/2;
+          ph.forEach(function(p,i){
+            var off=i-mid, on=i===active;
+            p.style.transform="translateX(calc(-50% + "+(off*step)+"px)) rotate("+(off*rot)+"deg) translateY("+(on?-18:0)+"px) scale("+(on?1.04:0.94)+")";
+            p.style.zIndex=String(on?20:10-Math.abs(i-active)); p.classList.toggle("on",on); p.setAttribute("aria-pressed",String(on));
+          });
+          caps.forEach(function(c,i){ c.classList.toggle("on",i===active); });
+          document.querySelectorAll("#screens .tab-btn").forEach(function(b){ b.classList.toggle("active",tabMap[b.dataset.tab]===active); });
+        };
+        var pick=function(i){ active=Math.max(0,Math.min(ph.length-1,i)); layout(); };
+        ph.forEach(function(p,i){
+          p.addEventListener("click",function(){ pick(i); });
+          p.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(i); } else if(e.key==="ArrowRight"){ pick(active+1); } else if(e.key==="ArrowLeft"){ pick(active-1); } });
+        });
+        document.querySelectorAll("#screens .tab-btn").forEach(function(b){ b.addEventListener("click",function(){ if(b.dataset.tab in tabMap) pick(tabMap[b.dataset.tab]); }); });
+        // glisare cu degetul pe telefon / finger swipe on phones
+        var sx=null;
+        fan.addEventListener("touchstart",function(e){ sx=e.touches[0].clientX; },{passive:true});
+        fan.addEventListener("touchend",function(e){ if(sx===null) return; var dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>40) pick(active+(dx<0?1:-1)); sx=null; });
+        (narrow.addEventListener?narrow.addEventListener("change",layout):narrow.addListener(layout));
+        layout();
+      }
+
+      window.__refreshCompact=function(){ texts(); if(window.__refreshFeat) window.__refreshFeat(); };
+      texts();
+    })();
   </script>
 
   <!-- Butoane derulare: autoscroll + sus (urmează paleta) -->
