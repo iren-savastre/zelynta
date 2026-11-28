@@ -1,0 +1,41 @@
+name: Supabase keep-alive
+
+# Pe planul gratuit, Supabase pune proiectul pe pauza dupa ~7 zile fara activitate
+# (recenziile, contactul, „Adaugă produsul" si adminul s-ar opri). La fiecare 3 zile
+# citim recenziile aprobate — exact ce face site-ul cand il deschide cineva. Doar
+# citire, cu cheia publica a site-ului; nu modifica nimic.
+# Daca proiectul a fost totusi pus pe pauza, pasul esueaza si GitHub trimite e-mail.
+#
+# On the free plan, Supabase pauses the project after ~7 days without activity
+# (reviews, contact, "Add the product" and the admin would stop). Every 3 days we
+# read the approved reviews — exactly what the site does when someone opens it.
+# Read-only, with the site's public key; it changes nothing.
+# If the project was paused anyway, the step fails and GitHub sends an e-mail.
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *" # la 3 zile, 06:17 UTC / every 3 days, 06:17 UTC
+  workflow_dispatch: # se poate porni si de mana, din tab-ul Actions / can also be run by hand
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/assets/config.js
+          sparse-checkout-cone-mode: false
+      - name: Citeste recenziile aprobate / Read the approved reviews
+        run: |
+          URL=$(grep -o 'url: *"[^"]*"' docs/assets/config.js | cut -d'"' -f2)
+          KEY=$(grep -o 'anonKey: *"[^"]*"' docs/assets/config.js | cut -d'"' -f2)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Nu gasesc url/anonKey in docs/assets/config.js"; exit 1; fi
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "$URL/rest/v1/reviews?status=eq.approved&select=created_at&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Supabase a raspuns HTTP $CODE"
+          [ "$CODE" = "200" ]
