@@ -153,6 +153,7 @@ footer.ft::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;b
 .ft-badge .ico{font-size:13px;color:#9fe0a8}
 .ft-legal{border-top:1px solid rgba(255,255,255,0.10);margin-top:32px;padding-top:18px;font-size:13px;color:#8ca093;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
 .ft-bottom-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.ft a.ft-mail{margin-top:8px;color:#9fe0a8;font-weight:600}
 .ft-cookie-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#cfe7d4;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer}
 
 /* cookie banner + modal */
@@ -212,7 +213,18 @@ footer.ft::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;b
 }
 @media (max-width:560px){
   .legal-body{padding:20px}
-  .ft-top{grid-template-columns:1fr}
+  /* pe telefon: descrierea pe tot randul, coloanele de linkuri cate doua (footer mai scurt) */
+  /* on phones: the description spans the row, link columns two by two (shorter footer) */
+  .ft-top{grid-template-columns:1fr 1fr;gap:24px 16px;text-align:center}
+  .ft-top .col:first-child,.ft-top .col:last-child{grid-column:1/-1}
+  /* totul centrat pe telefon / everything centered on phones */
+  .ft-brand{justify-content:center}
+  .ft .col>p{margin-left:auto;margin-right:auto}
+  .ft-badges{justify-content:center}
+  .ft a,.ft button.linklike{text-align:center}
+  .ft a:hover,.ft button.linklike:hover{transform:none}
+  .ft-legal{justify-content:center;text-align:center}
+  .ft-bottom-actions{justify-content:center}
 }
 /* ===== selector de limbă ===== */
 /* ===== language selector ===== */

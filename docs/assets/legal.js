@@ -148,24 +148,23 @@
             '<span class="ft-badge"><span class="ico" data-ico="cookie"></span>'+esc(T("badge_cookie"))+'</span>'+
             '<span class="ft-badge"><span class="ico" data-ico="lock"></span>'+esc(T("badge_device"))+'</span>'+
           '</div></div>'+
-        '<div class="col"><h4>'+esc(T("col_legal"))+'</h4>'+
-          L("legal/index.html",T("nav_legal"))+L("legal/privacy.html",T("l_privacy"))+
-          L("legal/terms.html",T("l_terms"))+L("legal/cookies.html",T("l_cookies"))+
-          '<button class="linklike" data-ck-open>'+esc(T("l_ckpref"))+'</button>'+
-          L("legal/gdpr-rights.html",T("l_gdpr"))+L("legal/data-processing.html",T("l_dataproc"))+
-          L("legal/acceptable-use.html",T("l_acceptable"))+'</div>'+
+        // Fiecare link apare o singura data: Suport / Legal / Confidentialitate. Pagina „Legal"
+        // (prezentarea) e in meniul de sus; „Preferinte cookie" e butonul din bara de jos.
+        // Each link appears only once: Support / Legal / Privacy. The "Legal" overview page is
+        // in the top menu; "Cookie preferences" is the button in the bottom bar.
         '<div class="col"><h4>'+esc(T("col_support"))+'</h4>'+
-          L("support.html",T("l_support"))+L("contact.html",T("l_contact"))+L("report-problem.html",T("l_report"))+L("sources.html",T("l_sources"))+'</div>'+
+          L("support.html",T("l_support"))+L("contact.html",T("l_contact"))+L("report-problem.html",T("l_report"))+L("sources.html",T("l_sources"))+
+          '<a class="ft-mail" href="mailto:suport@zelynta.com">suport@zelynta.com</a></div>'+
+        '<div class="col"><h4>'+esc(T("col_legal"))+'</h4>'+
+          L("legal/terms.html",T("l_terms"))+L("legal/acceptable-use.html",T("l_acceptable"))+
+          L("legal/data-processing.html",T("l_dataproc"))+'</div>'+
         '<div class="col"><h4>'+esc(T("col_privacy"))+'</h4>'+
-          L("privacy-contact.html",T("l_privcontact"))+L("legal/gdpr-rights.html",T("l_gdpr"))+
-          '<button class="linklike" data-ck-open>'+esc(T("l_ckpref"))+'</button>'+
-          L("legal/privacy.html",T("l_privacy"))+
-          '<p style="margin-top:10px;font-size:13px;color:#9fb3a6">Contact: suport@zelynta.com</p>'+
-        '</div>'+
+          L("legal/privacy.html",T("l_privacy"))+L("legal/cookies.html",T("l_cookies"))+
+          L("legal/gdpr-rights.html",T("l_gdpr"))+L("privacy-contact.html",T("l_privcontact"))+'</div>'+
       '</div>'+
       '<div class="ft-legal">'+
         '<span>© '+YEAR+' Irèn Savastre — '+esc(RIGHTS[LANG]||RIGHTS.ro)+'</span>'+
-        '<span class="ft-bottom-actions">'+L("privacy-contact.html",T("l_privcontact"))+'<button class="ft-cookie-btn" data-ck-open>'+esc(T("l_ckpref"))+'</button></span>'+
+        '<span class="ft-bottom-actions"><button class="ft-cookie-btn" data-ck-open>'+esc(T("l_ckpref"))+'</button></span>'+
       '</div>'+
     '</div></footer>';
   }
