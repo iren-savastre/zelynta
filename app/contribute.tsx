@@ -1,10 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -21,10 +24,17 @@ import {
   isContributionEnabled,
   type ContributeErrorKind,
   type ContributionDb,
+  type ContributionPhoto,
 } from "../utils/offContribute";
 import { PALETTES, useTheme, type ThemeColors } from "../utils/theme";
 
 const isWeb = Platform.OS === "web";
+
+type PhotoKind = ContributionPhoto["kind"];
+type PickedPhoto = { uri: string; base64: string };
+// Latura lunga a pozei trimise: destul pentru a citi eticheta, mic pentru date mobile.
+// Long side of the sent photo: enough to read the label, small for mobile data.
+const PHOTO_MAX_SIDE = 1600;
 
 /**
  * Ecranul prin care utilizatorul adauga un produs lipsa in Open Food Facts.
@@ -73,9 +83,59 @@ export default function Contribute() {
   // otherwise a perfume lands in the wrong database and nobody finds it.
   const [db, setDb] = useState<ContributionDb>(params.db === "beauty" ? "beauty" : "food");
 
+  // Pozele: un produs nerecunoscut se poate trimite si doar cu o poza.
+  // Photos: an unrecognized product can be sent with just a photo.
+  const [photos, setPhotos] = useState<Partial<Record<PhotoKind, PickedPhoto>>>({});
+  const [camDenied, setCamDenied] = useState(false);
+  const hasPhoto = Boolean(photos.front || photos.ingredients);
+
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [errKind, setErrKind] = useState<ContributeErrorKind | null>(null);
+
+  async function addPhoto(kind: PhotoKind, source: "camera" | "library") {
+    setCamDenied(false);
+    try {
+      if (source === "camera" && !isWeb) {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          setCamDenied(true);
+          return;
+        }
+      }
+      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 1 };
+      const r =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync(opts)
+          : await ImagePicker.launchImageLibraryAsync(opts);
+      if (r.canceled || !r.assets?.[0]) return;
+      const a = r.assets[0];
+      // micsoram dupa latura lunga si recomprimam JPEG — o poza de 12 MP ar avea ~4 MB
+      // downscale by the long side and recompress as JPEG — a 12 MP photo would be ~4 MB
+      const landscape = (a.width || 0) >= (a.height || 0);
+      const resize = landscape
+        ? { width: Math.min(PHOTO_MAX_SIDE, a.width || PHOTO_MAX_SIDE) }
+        : { height: Math.min(PHOTO_MAX_SIDE, a.height || PHOTO_MAX_SIDE) };
+      const m = await manipulateAsync(a.uri, [{ resize }], {
+        compress: 0.8,
+        format: SaveFormat.JPEG,
+        base64: true,
+      });
+      if (!m.base64) return;
+      setPhotos((p) => ({ ...p, [kind]: { uri: m.uri, base64: m.base64! } }));
+    } catch {
+      // camera/galeria indisponibile — utilizatorul poate trimite si fara poza
+      // camera/gallery unavailable — the user can still send without a photo
+    }
+  }
+
+  function removePhoto(kind: PhotoKind) {
+    setPhotos((p) => {
+      const next = { ...p };
+      delete next[kind];
+      return next;
+    });
+  }
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -93,6 +153,7 @@ export default function Contribute() {
       ingredientsText: ingredients,
       db,
       lang: i18n.language,
+      photos: (Object.keys(photos) as PhotoKind[]).map((k) => ({ kind: k, base64: photos[k]!.base64 })),
     });
     setSending(false);
     if (r.ok) setSent(true);
@@ -116,7 +177,7 @@ export default function Contribute() {
     }
   }
 
-  const canSend = name.trim().length >= 2 && !sending && isContributionEnabled();
+  const canSend = (name.trim().length >= 2 || hasPhoto) && !sending && isContributionEnabled();
 
   return (
     <View style={styles.screen}>
@@ -203,8 +264,70 @@ export default function Contribute() {
                 </View>
               </View>
 
+              {/* Pozele: fata produsului si lista de ingrediente. Destule singure
+                  pentru un produs nerecunoscut — voluntarii OFF completeaza restul. */}
+              {/* Photos: the product's front and the ingredients list. Enough on their
+                  own for an unrecognized product — OFF volunteers fill in the rest. */}
               <View style={styles.field}>
-                <Text style={styles.label}>{t("contribName")}</Text>
+                <Text style={styles.label}>
+                  {t("contribPhotos")} <Text style={styles.optional}>{t("contribOptional")}</Text>
+                </Text>
+                <Text style={styles.photoHint}>{t("contribPhotosHint")}</Text>
+                <View style={styles.photoRow}>
+                  {(["front", "ingredients"] as PhotoKind[]).map((k) => {
+                    const ph = photos[k];
+                    const title = k === "front" ? t("contribPhotoFront") : t("contribPhotoIngr");
+                    return (
+                      <View key={k} style={[styles.photoSlot, ph && styles.photoSlotOn]}>
+                        <Text style={styles.photoTitle} numberOfLines={2}>
+                          {title}
+                        </Text>
+                        {ph ? (
+                          <View style={styles.photoImgWrap}>
+                            <Image source={{ uri: ph.uri }} style={styles.photoImg} resizeMode="cover" />
+                            <TouchableOpacity
+                              style={styles.photoRemove}
+                              onPress={() => removePhoto(k)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t("contribRemovePhoto")}: ${title}`}
+                            >
+                              <Ionicons name="close" size={16} color="#fff" />
+                            </TouchableOpacity>
+                          </View>
+                        ) : (
+                          <>
+                            <TouchableOpacity
+                              style={styles.photoBtn}
+                              onPress={() => addPhoto(k, "camera")}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t("contribTakePhoto")}: ${title}`}
+                            >
+                              <Ionicons name="camera-outline" size={17} color={colors.primary} />
+                              <Text style={styles.photoBtnTxt}>{t("contribTakePhoto")}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.photoBtn}
+                              onPress={() => addPhoto(k, "library")}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t("contribPickPhoto")}: ${title}`}
+                            >
+                              <Ionicons name="images-outline" size={17} color={colors.primary} />
+                              <Text style={styles.photoBtnTxt}>{t("contribPickPhoto")}</Text>
+                            </TouchableOpacity>
+                          </>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+                {camDenied && <Text style={styles.photoWarn}>{t("contribCamDenied")}</Text>}
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>
+                  {t("contribName")}
+                  {hasPhoto && <Text style={styles.optional}> {t("contribOptional")}</Text>}
+                </Text>
                 <TextInput
                   style={styles.input}
                   value={name}
@@ -338,6 +461,48 @@ const makeStyles = (c: ThemeColors) =>
       color: c.text,
     },
     inputMulti: { minHeight: 110 },
+
+    photoHint: { fontSize: 12.5, lineHeight: 18, color: c.textMuted },
+    photoRow: { flexDirection: "row", gap: 10 },
+    photoSlot: {
+      flex: 1,
+      gap: 8,
+      padding: 10,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    photoSlotOn: { borderStyle: "solid", borderColor: c.primary },
+    photoTitle: { fontSize: 13, fontWeight: "700", color: c.text, textAlign: "center", minHeight: 34 },
+    photoBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 9,
+      paddingHorizontal: 8,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.inputBg,
+    },
+    photoBtnTxt: { fontSize: 13, fontWeight: "700", color: c.primary },
+    photoImgWrap: { position: "relative" },
+    photoImg: { width: "100%", height: 130, borderRadius: 10, backgroundColor: c.surfaceAlt },
+    photoRemove: {
+      position: "absolute",
+      top: 6,
+      right: 6,
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(0,0,0,0.6)",
+    },
+    photoWarn: { fontSize: 12.5, color: "#b3261e", fontWeight: "600" },
 
     typeRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
     typeChip: {

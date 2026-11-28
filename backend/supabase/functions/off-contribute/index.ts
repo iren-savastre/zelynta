@@ -44,6 +44,12 @@ const MAX_NAME = 200;
 const MAX_BRANDS = 200;
 const MAX_CATEGORIES = 300;
 const MAX_INGREDIENTS = 5000;
+// Poze: cel mult 2 (fata + ingrediente), fiecare sub 4 MB. Aplicatia le micsoreaza
+// la ~1600 px inainte de trimitere, deci de obicei au cateva sute de KB.
+// Photos: at most 2 (front + ingredients), each under 4 MB. The app downsizes them
+// to ~1600 px before sending, so they're usually a few hundred KB.
+const MAX_IMAGES = 2;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -105,7 +111,34 @@ Deno.serve(async (req) => {
   const brands = str(body.brands);
   const categories = str(body.categories);
   const ingredients = str(body[`ingredients_text_${lang}`]);
-  if (name.length < 2 || name.length > MAX_NAME) return reply(400, { ok: false, error: "name" });
+
+  // ---- Poze (optional): JPEG base64, „front" sau „ingredients" ----
+  // ---- Photos (optional): base64 JPEG, "front" or "ingredients" ----
+  const rawImages = Array.isArray(body.images) ? body.images : [];
+  if (rawImages.length > MAX_IMAGES) return reply(400, { ok: false, error: "images" });
+  const images: { field: "front" | "ingredients"; bytes: Uint8Array }[] = [];
+  for (const im of rawImages as Record<string, unknown>[]) {
+    const field = im?.field;
+    const data = typeof im?.data === "string" ? im.data : "";
+    if ((field !== "front" && field !== "ingredients") || !data) return reply(400, { ok: false, error: "image" });
+    let bytes: Uint8Array;
+    try {
+      bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+    } catch {
+      return reply(400, { ok: false, error: "image" });
+    }
+    if (bytes.length > MAX_IMAGE_BYTES) return reply(413, { ok: false, error: "image too big" });
+    // doar JPEG real (incepe cu FF D8) — nu acceptam orice fisier
+    // real JPEG only (starts with FF D8) — we don't accept just any file
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return reply(400, { ok: false, error: "image type" });
+    images.push({ field, bytes });
+  }
+
+  // Numele e obligatoriu doar fara poza: din poza il completeaza voluntarii OFF.
+  // The name is required only without a photo: OFF volunteers fill it in from the photo.
+  if ((name.length < 2 && images.length === 0) || name.length > MAX_NAME) {
+    return reply(400, { ok: false, error: "name" });
+  }
   if (brands.length > MAX_BRANDS || categories.length > MAX_CATEGORIES) {
     return reply(400, { ok: false, error: "too long" });
   }
@@ -173,9 +206,9 @@ Deno.serve(async (req) => {
     app_uuid: installHash.slice(0, 32),
     code,
     lang,
-    [`product_name_${lang}`]: name,
     comment: "Added from the Zelynta app",
   });
+  if (name) form.set(`product_name_${lang}`, name);
   if (brands) form.set("brands", brands);
   if (categories) form.set("categories", categories);
   if (ingredients) form.set(`ingredients_text_${lang}`, ingredients);
@@ -215,5 +248,31 @@ Deno.serve(async (req) => {
   });
   if (logError) console.error("off-contribute log insert", logError);
 
-  return reply(200, { ok: true, status: offStatus });
+  // ---- Pozele, dupa ce produsul exista ----
+  // O poza esuata nu e un esec al trimiterii: produsul e deja salvat in OFF.
+  // ---- The photos, once the product exists ----
+  // A failed photo isn't a failed submission: the product is already saved in OFF.
+  let photos = 0;
+  for (const im of images) {
+    const fd = new FormData();
+    fd.append("code", code);
+    fd.append("user_id", offUser);
+    fd.append("password", offPassword);
+    fd.append("imagefield", `${im.field}_${lang}`);
+    fd.append(`imgupload_${im.field}_${lang}`, new Blob([im.bytes], { type: "image/jpeg" }), `${im.field}.jpg`);
+    try {
+      const res = await fetch(`${DBS[db]}/cgi/product_image_upload.pl`, {
+        method: "POST",
+        body: fd,
+        headers: { "User-Agent": "Zelynta/" + appVersion + " (suport@zelynta.com)" },
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.status === "status ok") photos++;
+      else console.error("off-contribute image refused", code, db, im.field, res.status, data?.status, data?.error);
+    } catch (e) {
+      console.error("off-contribute image fetch", code, db, im.field, String(e));
+    }
+  }
+
+  return reply(200, { ok: true, status: offStatus, photos });
 });

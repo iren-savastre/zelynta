@@ -53,6 +53,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Zelynta folosește camera ca să fotografiezi un produs lipsă și să-l trimiți în baza de date deschisă.",
+          "photosPermission": "Zelynta folosește pozele alese de tine ca să trimiți un produs lipsă în baza de date deschisă.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

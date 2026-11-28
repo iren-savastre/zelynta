@@ -79,7 +79,18 @@ export type ContributionDraft = {
   /** Limba in care sunt scrise textele de mai sus (cod din 2 litere). */
   /** The language the texts above are written in (2-letter code). */
   lang: string;
+  /**
+   * Poze facute de utilizator, deja micsorate si codate JPEG base64 de ecran.
+   * Cu o poza, numele devine optional: voluntarii OFF il completeaza din imagine.
+   * Photos taken by the user, already downscaled and JPEG base64-encoded by the screen.
+   * With a photo the name becomes optional: OFF volunteers fill it in from the image.
+   */
+  photos?: ContributionPhoto[];
 };
+
+/** „front" = fata produsului, „ingredients" = lista de ingrediente. */
+/** "front" = the product's front, "ingredients" = the ingredients list. */
+export type ContributionPhoto = { kind: "front" | "ingredients"; base64: string };
 
 export type ContributeErrorKind =
   | "NOT_CONFIGURED" // proxy-ul nu e setat — functia e oprita // the proxy isn't set — the feature is disabled
@@ -111,7 +122,9 @@ export async function contributeProduct(
 
   const barcode = String(draft.barcode || "").trim();
   const name = String(draft.productName || "").trim();
-  if (!isPlausibleBarcode(barcode) || name.length < 2) {
+  const photos = (draft.photos ?? []).filter((p) => p && p.base64);
+  // nevoie de cod + (nume sau macar o poza) / needs a code + (a name or at least one photo)
+  if (!isPlausibleBarcode(barcode) || (name.length < 2 && photos.length === 0)) {
     return { ok: false, kind: "INVALID_INPUT" };
   }
 
@@ -122,15 +135,16 @@ export async function contributeProduct(
   // limbi, deci `product_name_ro` nu suprascrie versiunea franceza a altcuiva.
   // Fields get a language suffix: OFF stores each language's text separately,
   // so `product_name_ro` doesn't overwrite someone else's French version.
-  const payload: Record<string, string> = {
+  const payload: Record<string, unknown> = {
     code: barcode,
     app_name: APP_NAME,
     app_version: APP_VERSION,
     app_uuid: appUuid,
     lang,
     db: draft.db === "beauty" ? "beauty" : "food",
-    [`product_name_${lang}`]: name,
   };
+  if (name) payload[`product_name_${lang}`] = name;
+  if (photos.length) payload.images = photos.map((p) => ({ field: p.kind, data: p.base64 }));
   if (draft.brands?.trim()) payload.brands = draft.brands.trim();
   if (draft.categories?.trim()) payload.categories = draft.categories.trim();
   if (draft.ingredientsText?.trim()) {
@@ -151,7 +165,9 @@ export async function contributeProduct(
         },
         body: JSON.stringify(payload),
       },
-      20000 // trimiterea poate include si o poza; lasam mai mult timp // the submission may include a photo; we allow more time
+      // pozele urca mai greu pe date mobile; lasam mai mult timp
+      // photos upload slower on mobile data; we allow more time
+      photos.length ? 60000 : 20000
     );
   } catch {
     return { ok: false, kind: "NETWORK_ERROR" };

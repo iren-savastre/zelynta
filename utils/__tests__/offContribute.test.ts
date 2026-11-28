@@ -184,6 +184,43 @@ describe("tratarea esecurilor", () => {
   });
 });
 
+describe("pozele produsului", () => {
+  const photo = { kind: "front" as const, base64: "/9j/AAAA" };
+
+  it("cu o poza, numele devine optional", async () => {
+    const mod = loadModule("https://exemplu.test/contrib");
+    global.fetch = jest.fn(() => Promise.resolve(res(200, { ok: true, status: 1 }))) as any;
+
+    const r = await mod.contributeProduct({ ...draft, productName: "", photos: [photo] });
+
+    expect(r).toEqual({ ok: true });
+    const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+    expect(body.product_name_ro).toBeUndefined(); // fara nume gol trimis
+    expect(body.images).toEqual([{ field: "front", data: "/9j/AAAA" }]);
+  });
+
+  it("fara nume si fara poza -> INVALID_INPUT, fara cerere de retea", async () => {
+    const mod = loadModule("https://exemplu.test/contrib");
+    global.fetch = jest.fn() as any;
+
+    expect(await mod.contributeProduct({ ...draft, productName: "", photos: [] })).toEqual({
+      ok: false,
+      kind: "INVALID_INPUT",
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("fara poze nu trimite deloc campul images", async () => {
+    const mod = loadModule("https://exemplu.test/contrib");
+    global.fetch = jest.fn(() => Promise.resolve(res(200, { status: 1 }))) as any;
+
+    await mod.contributeProduct(draft);
+
+    const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+    expect(body.images).toBeUndefined();
+  });
+});
+
 describe("isPlausibleBarcode", () => {
   it("accepta lungimile reale EAN/UPC", () => {
     for (const c of ["12345678", "123456789012", "3017620422003", "12345678901234"]) {
