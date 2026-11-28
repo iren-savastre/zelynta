@@ -33,6 +33,27 @@ updates:
       - dependency-name: "react-native"
       - dependency-name: "react"
       - dependency-name: "react-dom"
+      # Bibliotecile native si uneltele de test au versiunile fixate de SDK-ul Expo
+      # (`npx expo install --check`). Actualizate separat, strica build-ul de telefon —
+      # testele de pe GitHub nu construiesc aplicatia, deci nu prind problema.
+      # Native libraries and test tooling have versions pinned by the Expo SDK
+      # (`npx expo install --check`). Updated separately they break the phone build —
+      # the GitHub checks don't build the app, so they don't catch it.
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native*"
+      - dependency-name: "@react-navigation/*"
+      - dependency-name: "jest"
+      - dependency-name: "jest-expo"
+      - dependency-name: "@types/jest"
+      - dependency-name: "react-test-renderer"
+      - dependency-name: "typescript"
+      - dependency-name: "eslint-config-expo"
+      # Salturile mari de versiune (ex. ESLint 9 → 10) se fac de mana, cu teste —
+      # nu prin PR automat. Actualizarile mici si cele de securitate vin in continuare.
+      # Major version jumps (e.g. ESLint 9 → 10) are done by hand, with tests —
+      # not via an automatic PR. Minor and security updates still come through.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   # Actiunile folosite in workflow-uri (actions/checkout, setup-node etc.).
   # The actions used in workflows (actions/checkout, setup-node, etc.).
