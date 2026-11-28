@@ -1355,7 +1355,7 @@
 <!-- ===== Without / with the app (Problem + Solution + Before/after, in a single section) ===== -->
   <section id="diff">
     <div class="wrap center">
-      <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="baEyebrow">Diferența</span></span>
+      <span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19L12 4Z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17.4" x2="12" y2="17.4"/></svg><span data-i18n="probEyebrow">Problema</span></span>
       <h2 data-i18n="probTitle" style="margin-top:14px">Etichetele sunt greu de descifrat</h2>
       <p class="lead" data-i18n="probSub">Listele de ingrediente sunt lungi, codurile E par un cifru, iar informația e împrăștiată. E greu să știi rapid dacă un produs e o alegere bună — mai ales pentru copii.</p>
       <!-- pe telefon se vede o singura coloana; comutatorul alege care / on phones one column shows; the switch picks which -->
@@ -1671,6 +1671,39 @@
 
   <!-- ===== Ecranele aplicatiei, in evantai ===== -->
 <!-- ===== The app's screens, as a fan ===== -->
+  <!-- ===== Before / After ===== -->
+  <section>
+    <div class="wrap">
+      <div class="center"><span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span data-i18n="baEyebrow">Diferența</span></span>
+        <h2 data-i18n="baTitle" style="margin-top:14px">Înainte și după</h2></div>
+      <div class="grid ba">
+        <div class="ba-col ba-before">
+          <span class="ba-foil" aria-hidden="true"></span>
+          <h3 data-i18n="baBefore">⬡ Fără aplicație</h3>
+          <ul class="ba-list">
+            <li data-i18n="bf1">Citești manual eticheta cu litere mici</li>
+            <li data-i18n="bf2">Informația e împrăștiată în mai multe locuri</li>
+            <li data-i18n="bf3">Verificare lentă, la raft</li>
+            <li data-i18n="bf4">Ușor de scăpat un aditiv sau un avertisment</li>
+            <li data-i18n="bf5">Fără un istoric al produselor verificate</li>
+          </ul>
+        </div>
+        <div class="ba-vs" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+        <div class="ba-col ba-after">
+          <span class="ba-foil" aria-hidden="true"></span>
+          <h3 data-i18n="baAfter">⬢ Cu aplicația</h3>
+          <ul class="ba-list">
+            <li data-i18n="ba1">Scanare rapidă a codului sau a ingredientelor</li>
+            <li data-i18n="ba2">Rezultat structurat într-un singur card</li>
+            <li data-i18n="ba3">Scor, aditivi, nutriție și avertismente la un loc</li>
+            <li data-i18n="ba4">Alternative și recomandări clare</li>
+            <li data-i18n="ba5">Istoric și favorite pe dispozitiv</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="screens" style="background:var(--surface); border-top:1px solid var(--line); border-bottom:1px solid var(--line)">
     <div class="wrap">
       <div class="center"><span class="eyebrow"><svg class="eb-ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><line x1="10.5" y1="18" x2="13.5" y2="18"/></svg><span data-i18n="shEyebrow">Interfața</span></span>
