@@ -536,7 +536,6 @@
     .switch input:disabled + .slider { background:var(--green); opacity:.6; cursor:not-allowed; }
 
     /* ===== reviews ===== */
-    .rev-grid { grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); margin-top:34px; }
     .rev-card { position:relative; background:rgba(255,255,255,0.72); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:var(--radius-lg); padding:28px 24px; box-shadow:var(--shadow-sm); transition:transform .15s ease, box-shadow .15s ease; }
     .rev-card:hover { transform:translateY(-4px); box-shadow:var(--shadow); }
     .rev-card .quote { font-size:46px; line-height:.6; color:var(--lime); font-family:Georgia,serif; }
@@ -544,6 +543,57 @@
     .rev-who { display:flex; align-items:center; gap:12px; }
     .rev-av { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--green),var(--lime)); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:15px; }
     .rev-who b { font-size:14px; color:var(--ink); display:block; } .rev-who small { color:var(--faint); }
+    /* Recenziile aprobate: carduri compacte; pe telefon, carusel orizontal (nu lungesc pagina) */
+    /* Approved reviews: compact cards; on phones, a horizontal carousel (doesn't lengthen the page) */
+    .rvc-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,360px)); justify-content:center; gap:16px; margin-top:24px; align-items:start; }
+    .rvc { background:color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+      border:1px solid var(--line); border-radius:18px; padding:16px 18px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:8px; }
+    .rvc-head { display:flex; align-items:center; gap:10px; }
+    .rvc-av { width:36px; height:36px; flex:none; border-radius:50%; background:linear-gradient(135deg,var(--green),var(--lime)); color:#fff;
+      font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; }
+    .rvc-meta { min-width:0; flex:1; }
+    .rvc-name { display:block; font-size:14px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rvc-sub { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--faint); }
+    .rvc-stars { color:#F5B301; letter-spacing:1px; font-size:13px; }
+    .rvc-title { margin:0; font-size:14.5px; font-weight:700; color:var(--ink); }
+    .rvc-body { margin:0; font-size:14px; line-height:1.55; color:var(--muted); overflow-wrap:anywhere;
+      display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+    .rvc[role=button] { cursor:pointer; transition:transform .15s ease, box-shadow .15s ease; }
+    .rvc[role=button]:hover { transform:translateY(-2px); box-shadow:var(--shadow); }
+    .rvc:focus-visible, .rv-note-badge.is-btn:focus-visible, .rvd-x:focus-visible { outline:3px solid var(--lime); outline-offset:2px; }
+    .rv-note-badge.is-btn { cursor:pointer; transition:transform .15s ease; }
+    .rv-note-badge.is-btn:hover { transform:translateY(-1px); }
+    /* Fereastra cu toate recenziile (<dialog>) / The window with all reviews (<dialog>) */
+    dialog.rvd { border:0; padding:0; margin:auto; border-radius:22px; background:var(--surface); color:var(--ink);
+      width:min(640px, calc(100% - 24px)); max-height:86vh; box-shadow:var(--shadow-lg); overflow:hidden; }
+    dialog.rvd::backdrop { background:rgba(10,20,15,0.55); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+    html:has(dialog.rvd[open]) { overflow:hidden; }
+    .rvd-in { display:flex; flex-direction:column; max-height:86vh; }
+    .rvd-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
+    .rvd-head h3 { margin:0; font-size:18px; color:var(--ink); }
+    .rvd-x { width:36px; height:36px; flex:none; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:15px; cursor:pointer; }
+    .rvd-x:hover { background:var(--bg-soft); }
+    .rvd-scroll { position:relative; overflow:auto; padding:18px 20px 8px; }
+    .rvd-sum { display:flex; align-items:center; gap:24px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--line); }
+    .rvd-avg span { display:block; font-size:36px; font-weight:800; line-height:1; color:var(--ink); }
+    .rvd-star { font-style:normal; color:#F5B301; }
+    .rvd-avg small { display:block; margin-top:6px; font-size:13px; font-weight:600; color:var(--faint); }
+    .rvd-dist { flex:1; min-width:180px; display:grid; gap:5px; }
+    .rvd-row { display:grid; grid-template-columns:12px 1fr 22px; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); }
+    .rvd-row span:last-child { text-align:right; }
+    .rvd-bar { height:6px; border-radius:99px; background:var(--line); overflow:hidden; }
+    .rvd-bar i { display:block; height:100%; border-radius:99px; background:#F5B301; }
+    .rvd-item { display:flex; flex-direction:column; gap:8px; padding:16px 10px; margin:0 -10px; border-radius:14px; border-bottom:1px solid var(--line); }
+    .rvd-item:last-child { border-bottom:0; }
+    .rvd-item .rvc-body { display:block; overflow:visible; }
+    .rvd-item.hl { animation:rvdHl 1.8s ease; }
+    @keyframes rvdHl { from { background:color-mix(in srgb, var(--lime) 24%, transparent); } to { background:transparent; } }
+    @media (prefers-reduced-motion:reduce) { .rvc[role=button], .rv-note-badge.is-btn { transition:none; } .rvd-item.hl { animation:none; } }
+    @media (max-width:720px) {
+      .rvc-list { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:12px; margin:20px -24px 0; padding:4px 24px 14px; scrollbar-width:none; }
+      .rvc-list::-webkit-scrollbar { display:none; }
+      .rvc { flex:0 0 84%; scroll-snap-align:center; }
+    }
 
     /* ===== metrics ===== */
     .metrics { background:var(--surface); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
@@ -4824,7 +4874,7 @@
       }
       function upCount(){ counter.textContent=text.value.length+" / 600"; }
       // re-traduce previzualizarea recenziei + eticheta de rating la schimbarea limbii
-      window.__refreshReview=function(){ try{ sync(); if(rating()>0) live.textContent=(D().rvSelected||"{n}/5").replace("{n}",rating()); }catch(e){} };
+      window.__refreshReview=function(){ try{ sync(); if(rating()>0) live.textContent=(D().rvSelected||"{n}/5").replace("{n}",rating()); if(lastRows) renderApproved(lastRows); }catch(e){} };
       [name,nick,titleI].forEach(function(el){ el.addEventListener("input",sync); });
       name.addEventListener("input",function(){ if(!avatarData) avBig.textContent=initials(name.value); });
       text.addEventListener("input",function(){ upCount(); sync(); });
@@ -4877,25 +4927,111 @@
       function esc(s){ return (s==null?"":String(s)).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
       function loadApproved(){
         var SB=window.ZELYNTA_SUPABASE; if(!SB||!SB.url||!SB.anonKey) return;
-        // recenziile aprobate se pun sub bara .rv-note (fostul bloc .rv-empty nu mai exista in HTML)
-        // approved reviews go below the .rv-note bar (the old .rv-empty block no longer exists in the HTML)
-        var note=document.querySelector("#reviews .rv-note"); var holder=document.getElementById("rvApproved");
-        if(!note && !holder) return;
-        fetch(SB.url+"/rest/v1/reviews?status=eq.approved&select=name,nickname,rating,title,body,created_at&order=created_at.desc&limit=12",{headers:{apikey:SB.anonKey,Authorization:"Bearer "+SB.anonKey}})
+        if(!document.querySelector("#reviews .rv-note")) return;
+        fetch(SB.url+"/rest/v1/reviews?status=eq.approved&select=name,nickname,rating,title,body,created_at&order=created_at.desc&limit=100",{headers:{apikey:SB.anonKey,Authorization:"Bearer "+SB.anonKey}})
         .then(function(r){return r.json();}).then(function(rows){
           if(!rows||!rows.length) return;
-          var html='<div class="grid rev-grid" id="rvApproved">'+rows.map(function(x){
-            var who=(x.nickname||x.name||"Anonim").trim(); var ini=(who[0]||"—").toUpperCase();
-            return '<div class="rev-card"><div class="quote">”</div>'+(x.title?'<strong style="display:block;color:var(--green-dark);margin-bottom:4px">'+esc(x.title)+'</strong>':'')+
-              '<p>'+esc(x.body)+'</p><div class="rev-who"><div class="rev-av">'+esc(ini)+'</div><div><b>'+esc(who)+'</b><span class="rv-live-stars" style="display:block">'+"★".repeat(x.rating)+'</span></div></div></div>';
-          }).join("")+'</div>';
-          if(holder) holder.outerHTML=html; else note.insertAdjacentHTML("afterend",html);
-          if(note){
-            var avg=rows.reduce(function(s,x){return s+x.rating;},0)/rows.length;
-            var badge=note.querySelector(".rv-note-badge"); if(badge&&badge.lastChild) badge.lastChild.nodeValue=" "+avg.toFixed(1)+" / 5 ("+rows.length+")";
-            var txt=note.querySelector(".rv-note-txt"); if(txt) txt.style.display="none";
-          }
+          lastRows=rows; renderApproved(rows);
         }).catch(function(){});
+      }
+      // Cuvintele ferestrei de recenzii (titlu, „Închide", „N recenzii" cu formele de plural ale fiecarei limbi).
+      // Putine si scurte, deci stau aici, nu in toate cele 12 blocuri I18N.
+      // The review window's words (title, "Close", "N reviews" with each language's plural forms).
+      // Few and short, so they live here, not in all 12 I18N blocks.
+      var RV_TXT={
+        ro:{title:"Recenzii",close:"Închide",one:"recenzie",few:"recenzii",other:"de recenzii"},
+        en:{title:"Reviews",close:"Close",one:"review",other:"reviews"},
+        fr:{title:"Avis",close:"Fermer",one:"avis",other:"avis"},
+        it:{title:"Recensioni",close:"Chiudi",one:"recensione",other:"recensioni"},
+        es:{title:"Opiniones",close:"Cerrar",one:"opinión",other:"opiniones"},
+        de:{title:"Bewertungen",close:"Schließen",one:"Bewertung",other:"Bewertungen"},
+        ru:{title:"Отзывы",close:"Закрыть",one:"отзыв",few:"отзыва",many:"отзывов",other:"отзыва"},
+        pl:{title:"Recenzje",close:"Zamknij",one:"recenzja",few:"recenzje",many:"recenzji",other:"recenzji"},
+        nl:{title:"Reviews",close:"Sluiten",one:"review",other:"reviews"},
+        bg:{title:"Отзиви",close:"Затвори",one:"отзив",other:"отзива"},
+        el:{title:"Κριτικές",close:"Κλείσιμο",one:"κριτική",other:"κριτικές"},
+        sq:{title:"Vlerësimet",close:"Mbyll",one:"vlerësim",other:"vlerësime"}};
+      var lastRows=null, PREVIEW=6;
+      function rvLang(){ return document.documentElement.lang||"ro"; }
+      function rvT(){ return RV_TXT[rvLang()]||RV_TXT.en; }
+      function countLabel(n){
+        var t=rvT(), k; try{ k=new Intl.PluralRules(rvLang()).select(n); }catch(e){ k=n===1?"one":"other"; }
+        return n+" "+(t[k]||t.other);
+      }
+      function starStr(r){ return "★".repeat(r)+"☆".repeat(5-r); }
+      // un card: `cls` = "rvc" pe pagina (text taiat), "rvd-item" in fereastra (text intreg)
+      // one card: `cls` = "rvc" on the page (clamped text), "rvd-item" in the window (full text)
+      function cardHtml(x,i,fmt,cls,attrs){
+        var who=(x.nickname||x.name||"Anonim").trim(), ini=(who[0]||"—").toUpperCase(), r=Math.max(0,Math.min(5,x.rating|0));
+        var when=fmt&&x.created_at?fmt.format(new Date(x.created_at)):"";
+        return '<article class="'+cls+'" data-i="'+i+'"'+(attrs||"")+'><div class="rvc-head"><div class="rvc-av" aria-hidden="true">'+esc(ini)+'</div><div class="rvc-meta">'+
+          '<b class="rvc-name">'+esc(who)+'</b><span class="rvc-sub"><span class="rvc-stars" role="img" aria-label="'+r+'/5">'+starStr(r)+'</span>'+
+          (when?'<span>'+esc(when)+'</span>':'')+'</span></div></div>'+
+          (x.title?'<h4 class="rvc-title">'+esc(x.title)+'</h4>':'')+'<p class="rvc-body">'+esc(x.body)+'</p></article>';
+      }
+      function renderApproved(rows){
+        var lang=rvLang(), t=rvT(), fmt, n=rows.length;
+        try{ fmt=new Intl.DateTimeFormat(lang,{month:"short",year:"numeric"}); }catch(e){ fmt=null; }
+        var avg=rows.reduce(function(s,x){return s+x.rating;},0)/n, avgTxt;
+        try{ avgTxt=avg.toLocaleString(lang,{minimumFractionDigits:1,maximumFractionDigits:1}); }catch(e){ avgTxt=avg.toFixed(1); }
+
+        // ---- rezumatul din bara: „★ 5,0 · 2 recenzii", pe care se poate apasa ----
+        // ---- the summary in the bar: "★ 5.0 · 2 reviews", which can be clicked ----
+        var note=document.querySelector("#reviews .rv-note"); if(!note) return;
+        var badge=note.querySelector(".rv-note-badge");
+        if(badge){
+          if(badge.lastChild) badge.lastChild.nodeValue=" "+avgTxt+" · "+countLabel(n);
+          badge.setAttribute("aria-label",avgTxt+"/5 · "+countLabel(n)+" — "+t.title);
+          if(!badge.classList.contains("is-btn")){
+            badge.classList.add("is-btn"); badge.setAttribute("role","button"); badge.setAttribute("tabindex","0"); badge.setAttribute("aria-haspopup","dialog");
+            badge.addEventListener("click",function(){ openReviews(-1); });
+            badge.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openReviews(-1); } });
+          }
+        }
+        var txt=note.querySelector(".rv-note-txt"); if(txt) txt.style.display="none";
+
+        // ---- primele carduri pe pagina; apasat → fereastra, la recenzia aceea ----
+        // ---- the first cards on the page; clicked → the window, at that review ----
+        var html='<div class="rvc-list" id="rvApproved">'+rows.slice(0,PREVIEW).map(function(x,i){
+          return cardHtml(x,i,fmt,"rvc",' role="button" tabindex="0" aria-haspopup="dialog"');
+        }).join("")+'</div>';
+        var holder=document.getElementById("rvApproved");
+        if(holder) holder.outerHTML=html; else note.insertAdjacentHTML("afterend",html);
+        document.querySelectorAll("#rvApproved .rvc").forEach(function(card){
+          var i=+card.getAttribute("data-i");
+          card.addEventListener("click",function(){ openReviews(i); });
+          card.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openReviews(i); } });
+        });
+
+        // ---- fereastra: media, cate recenzii are fiecare nota, apoi toate recenziile intregi ----
+        // ---- the window: the average, how many reviews each grade has, then every review in full ----
+        var dist=[0,0,0,0,0,0]; rows.forEach(function(x){ dist[Math.max(1,Math.min(5,x.rating|0))]++; });
+        var max=Math.max.apply(null,dist.slice(1))||1;
+        var bars=[5,4,3,2,1].map(function(s){
+          return '<div class="rvd-row"><span>'+s+'</span><span class="rvd-bar"><i style="width:'+Math.round(dist[s]/max*100)+'%"></i></span><span>'+dist[s]+'</span></div>';
+        }).join("");
+        var dlg=document.getElementById("rvDialog");
+        if(!dlg){
+          dlg=document.createElement("dialog"); dlg.id="rvDialog"; dlg.className="rvd"; dlg.setAttribute("aria-labelledby","rvdTitle");
+          document.body.appendChild(dlg);
+          // clic pe fundalul intunecat (in afara cutiei) inchide fereastra
+          // a click on the dark backdrop (outside the box) closes the window
+          dlg.addEventListener("click",function(e){ if(e.target===dlg) dlg.close(); });
+        }
+        dlg.innerHTML='<div class="rvd-in"><div class="rvd-head"><h3 id="rvdTitle">'+esc(t.title)+'</h3>'+
+          '<button type="button" class="rvd-x" aria-label="'+esc(t.close)+'">✕</button></div><div class="rvd-scroll">'+
+          '<div class="rvd-sum"><div class="rvd-avg"><span><i class="rvd-star" aria-hidden="true">★</i> '+esc(avgTxt)+'</span><small>'+esc(countLabel(n))+'</small></div><div class="rvd-dist">'+bars+'</div></div>'+
+          rows.map(function(x,i){ return cardHtml(x,i,fmt,"rvd-item"); }).join("")+'</div></div>';
+        dlg.querySelector(".rvd-x").addEventListener("click",function(){ dlg.close(); });
+      }
+      function openReviews(i){
+        var dlg=document.getElementById("rvDialog"); if(!dlg) return;
+        if(typeof dlg.showModal==="function"){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute("open","");
+        var sc=dlg.querySelector(".rvd-scroll"); sc.scrollTop=0;
+        if(i>=0){
+          var it=dlg.querySelector('.rvd-item[data-i="'+i+'"]');
+          if(it){ sc.scrollTop=it.offsetTop-8; it.classList.remove("hl"); void it.offsetWidth; it.classList.add("hl"); }
+        }
       }
       upCount(); sync(); loadApproved();
     })();
