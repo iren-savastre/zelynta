@@ -52,11 +52,17 @@
   // applies the translations to any marked element (used by the pages' body)
   function applyI18n(scope){
     (scope||document).querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = T(el.getAttribute("data-i18n")); });
-    // HTML doar din dictionarele noastre; o cheie lipsa ramane text simplu, niciodata HTML
-    // HTML only from our own dictionaries; a missing key stays plain text, never HTML
-    (scope||document).querySelectorAll("[data-i18n-html]").forEach(function(el){
-      var k = el.getAttribute("data-i18n-html"), v = T(k);
-      if (v === k) el.textContent = k; else el.innerHTML = v;
+    // HTML: pornim de la cheile din dictionarele noastre (sursa de incredere) si cautam
+    // elementele care le folosesc — nu citim textul din pagina ca sa-l punem ca HTML.
+    // Un element cu o cheie inexistenta isi pastreaza continutul original din pagina.
+    // HTML: we start from the keys in our own dictionaries (the trusted source) and look up
+    // the elements that use them — we never read page text to inject it as HTML.
+    // An element with a non-existent key keeps its original page content.
+    var htmlKeys = {};
+    [DICT[LANG], PAGES[LANG], PAGES.ro, DICT.ro].forEach(function(d){ if(d) Object.keys(d).forEach(function(k){ htmlKeys[k] = 1; }); });
+    Object.keys(htmlKeys).forEach(function(k){
+      var els = (scope||document).querySelectorAll('[data-i18n-html="'+CSS.escape(k)+'"]');
+      if (els.length) { var v = T(k); els.forEach(function(el){ el.innerHTML = v; }); }
     });
     (scope||document).querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.setAttribute("placeholder", T(el.getAttribute("data-i18n-ph"))); });
     (scope||document).querySelectorAll("[data-i18n-al]").forEach(function(el){ el.setAttribute("aria-label", T(el.getAttribute("data-i18n-al"))); });

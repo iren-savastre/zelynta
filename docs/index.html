@@ -4634,7 +4634,10 @@
           else [].forEach.call(glyph.childNodes,function(ch){ umIc.appendChild(ch.cloneNode(true)); });
         }
         var keys=(node.getAttribute("data-bullets")||"").split(",").filter(Boolean);
-        umList.innerHTML=keys.map(function(k){ return "<li>"+(d[k]||k)+"</li>"; }).join("");
+        // fiecare rand ca text simplu — textele sunt fara formatare, deci nu e nevoie de HTML
+        // each line as plain text — the texts have no formatting, so no HTML is needed
+        umList.textContent="";
+        keys.forEach(function(k){ var li=document.createElement("li"); li.textContent=d[k]||k; umList.appendChild(li); });
       }
       function place(node){
         var r=node.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight;

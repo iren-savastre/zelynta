@@ -632,21 +632,13 @@
   // handlere de evenimente (on*) și URI-uri javascript:.
   // Sanitizes CMS content on write (stored anti-XSS): strips dangerous tags,
   // event handlers (on*), and javascript: URIs.
-  // Se repeta pana nu se mai schimba nimic: o singura trecere poate lasa in urma
-  // un tag recompus (ex. „<scr<script></script>ipt>" devine „<script>").
-  // Repeats until nothing changes: a single pass can leave a reassembled tag behind
-  // (e.g. "<scr<script></script>ipt>" becomes "<script>").
+  // Textele CMS sunt text simplu (nu sunt afisate ca HTML nicaieri), asa ca scoatem
+  // complet „<" si „>": fara ele nu poate exista niciun tag. Un filtru de tag-uri
+  // periculoase ar putea fi pacalit; asta nu.
+  // CMS texts are plain text (never rendered as HTML anywhere), so we drop "<" and ">"
+  // entirely: without them no tag can exist. A dangerous-tag filter could be fooled; this can't.
   function sanitizeCms(s){
-    var out=String(s==null?"":s), prev;
-    do {
-      prev=out;
-      out=out
-        .replace(/<\s*(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,"")
-        .replace(/<\s*\/?\s*(script|iframe|object|embed|style)[^>]*>/gi,"")
-        .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"")
-        .replace(/(href|src)\s*=\s*("?)\s*javascript:[^"'>\s]*/gi,"$1=$2#");
-    } while(out!==prev);
-    return out;
+    return String(s==null?"":s).replace(/[<>]/g,"");
   }
   function secLanding(c){
     sb.from("landing_content").select("*").order("section",{ascending:true}).limit(500).then(function(r){
@@ -764,13 +756,18 @@
       Array.prototype.forEach.call(files,function(f){
         if(!/^image\/(png|jpe?g)$/.test(f.type)) return;
         var row=document.createElement("div"); row.style.cssText="display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;flex-wrap:wrap";
-        row.innerHTML='<div style="flex:1;min-width:160px"><b>'+esc(f.name)+'</b><br><span class="muted" style="font-size:13px">original: '+fmtB(f.size)+' <span class="conv"></span></span></div>'+
-          '<div class="act"><span class="muted" style="font-size:13px">se convertește…</span></div>';
-        // previzualizarea ca element, nu ca text HTML / the preview as an element, not as HTML text
-        var thumb=document.createElement("img");
-        thumb.style.cssText="width:46px;height:46px;object-fit:contain;border-radius:8px;background:var(--glass)";
+        // tot randul construit din elemente: numele fisierului ales nu trece prin HTML
+        // the whole row built from elements: the chosen file's name never goes through HTML
+        var el=function(tag,css,text){ var e=document.createElement(tag); if(css) e.style.cssText=css; if(text!=null) e.textContent=text; return e; };
+        var thumb=el("img","width:46px;height:46px;object-fit:contain;border-radius:8px;background:var(--glass)");
         thumb.src=URL.createObjectURL(f);
-        row.insertBefore(thumb,row.firstChild);
+        var info=el("div","flex:1;min-width:160px");
+        var meta=el("span","font-size:13px","original: "+fmtB(f.size)+" "); meta.className="muted";
+        var conv=el("span"); conv.className="conv"; meta.appendChild(conv);
+        info.appendChild(el("b",null,f.name)); info.appendChild(document.createElement("br")); info.appendChild(meta);
+        var act=el("div"); act.className="act";
+        var wait=el("span","font-size:13px","se convertește…"); wait.className="muted"; act.appendChild(wait);
+        row.appendChild(thumb); row.appendChild(info); row.appendChild(act);
         listEl.appendChild(row);
         imgToWebp(f,Q()).then(function(blob){
           var wn=webpName(f.name); converted.push({name:wn,blob:blob});
