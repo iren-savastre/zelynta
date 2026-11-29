@@ -72,5 +72,8 @@ self.addEventListener("fetch", (e) => {
 // permite paginii să forțeze actualizarea SW-ului
 // lets the page force the SW to update
 self.addEventListener("message", (e) => {
+  // doar paginile de pe acelasi site pot cere actualizarea
+  // only pages from the same site may request the update
+  if (e.origin && e.origin !== self.location.origin) return;
   if (e.data === "skipWaiting") self.skipWaiting();
 });

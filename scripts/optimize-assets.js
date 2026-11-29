@@ -77,11 +77,6 @@ async function run() {
     const before = Buffer.byteLength(html, "utf8");
     totalBefore += before;
 
-    // calea relativă către icon.webp (root pages = "icon.webp", legal/ = "../icon.webp")
-    // relative path to icon.webp (root pages = "icon.webp", legal/ = "../icon.webp")
-    const rel = path.relative(path.dirname(file), OUT).replace(/\\/g, "/");
-    const webpHref = (rel ? rel + "/" : "") + "icon.webp";
-
     if (webpDone) {
       // 3a) preload png -> webp
       // 3a) preload png -> webp

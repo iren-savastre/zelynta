@@ -4626,7 +4626,13 @@
         umTitle.textContent=(tk&&d[tk])||(b?b.textContent:"");
         var lead=(dk&&d[dk])||(sr?sr.textContent:"");
         umLead.textContent=lead; umLead.style.display=lead?"":"none";
-        umIc.innerHTML=glyph?(glyph.tagName&&glyph.tagName.toLowerCase()==="svg"?glyph.outerHTML:glyph.innerHTML):"";
+        // copiem iconita ca elemente (clone), nu ca text HTML reinterpretat
+        // we copy the icon as elements (clones), not as reinterpreted HTML text
+        umIc.textContent="";
+        if(glyph){
+          if(glyph.tagName&&glyph.tagName.toLowerCase()==="svg") umIc.appendChild(glyph.cloneNode(true));
+          else [].forEach.call(glyph.childNodes,function(ch){ umIc.appendChild(ch.cloneNode(true)); });
+        }
         var keys=(node.getAttribute("data-bullets")||"").split(",").filter(Boolean);
         umList.innerHTML=keys.map(function(k){ return "<li>"+(d[k]||k)+"</li>"; }).join("");
       }

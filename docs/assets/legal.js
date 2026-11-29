@@ -52,7 +52,12 @@
   // applies the translations to any marked element (used by the pages' body)
   function applyI18n(scope){
     (scope||document).querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = T(el.getAttribute("data-i18n")); });
-    (scope||document).querySelectorAll("[data-i18n-html]").forEach(function(el){ el.innerHTML = T(el.getAttribute("data-i18n-html")); });
+    // HTML doar din dictionarele noastre; o cheie lipsa ramane text simplu, niciodata HTML
+    // HTML only from our own dictionaries; a missing key stays plain text, never HTML
+    (scope||document).querySelectorAll("[data-i18n-html]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-html"), v = T(k);
+      if (v === k) el.textContent = k; else el.innerHTML = v;
+    });
     (scope||document).querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.setAttribute("placeholder", T(el.getAttribute("data-i18n-ph"))); });
     (scope||document).querySelectorAll("[data-i18n-al]").forEach(function(el){ el.setAttribute("aria-label", T(el.getAttribute("data-i18n-al"))); });
   }

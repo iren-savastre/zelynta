@@ -26,12 +26,20 @@ const LANGS = Object.keys(PAGESDICT);
 
 // strip tags HTML -> text simplu (pentru valorile data-i18n-html)
 // strip HTML tags -> plain text (for data-i18n-html values)
+// Etichetele se scot pana nu mai ramane niciuna (o trecere poate lasa una recompusa),
+// iar &amp; se decodifica ULTIMUL — altfel „&amp;lt;" ar deveni „<" (dubla decodificare).
+// Tags are removed until none remain (one pass can leave a reassembled one), and
+// &amp; is decoded LAST — otherwise "&amp;lt;" would become "<" (double unescaping).
 function strip(s) {
-  return String(s)
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  let out = String(s).replace(/<br\s*\/?>/gi, "\n"), prev;
+  do {
+    prev = out;
+    out = out.replace(/<[^>]*>/g, "");
+  } while (out !== prev);
+  return out
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&nbsp;/g, " ").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
     .trim();
 }
 

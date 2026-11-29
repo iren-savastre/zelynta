@@ -105,8 +105,8 @@
     {id:"cookies", label:"Cookie Consent", ic:"cookie", color:"#fb923c", roles:ADM, group:"Conținut", desc:"Inventar cookie și categorii de consimțământ."},
     {id:"appdata", label:"App / Scan Data", ic:"scan", color:"#22d3ee", roles:ADM, group:"Conținut", desc:"Date despre aplicația de scanare (offline-first)."},
     {id:"images", label:"Optimizare imagini", ic:"image", color:"#f97316", roles:CM, group:"Conținut", desc:"Scanează și convertește imagini în WebP — totul la apăsare de buton."},
-    {id:"users", label:"Utilizatori (staff)", ic:"users", color:"#a78bfa", roles:ADM, group:"Sistem", desc:"Echipa și rolurile (RBAC)."},
     {id:"appstores", label:"Butoane store", ic:"dl", color:"#34d399", roles:ADM, group:"Conținut", desc:"Butoanele de descărcare din footer (Google Play / App Store) — editează, ascunde, șterge."},
+    {id:"users", label:"Utilizatori (staff)", ic:"users", color:"#a78bfa", roles:ADM, group:"Sistem", desc:"Echipa și rolurile (RBAC)."},
     {id:"settings", label:"Setări", ic:"cog", color:"#9ca3af", roles:ADM, group:"Sistem", desc:"Setări platformă, temă și date companie."},
     {id:"audit", label:"Audit log", ic:"log", color:"#84cc16", roles:ADM, group:"Sistem", desc:"Jurnal de audit pentru acțiunile de moderare."}
   ];
@@ -429,7 +429,7 @@
     ]).then(function(){
       sb.from("privacy_requests").update({status:"resolved"}).eq("id", id).then(function(r){
         if(r && r.error){ alert("Eroare: "+r.error.message); return; }
-        if(typeof done==="function") done();
+        done();
         refreshBadges();
         alert("Datele personale asociate au fost șterse; cererea a fost marcată rezolvată.");
       });
@@ -509,23 +509,6 @@
 
   // ====== Chart toolkit (SVG, fără librărie) ======
   // ====== Chart toolkit (SVG, no library) ======
-  // grafic de activitate în timp (area + line, gradient)
-  // activity-over-time chart (area + line, gradient)
-  function areaChart(points){
-    var n=points.length; if(n<2) return '<div style="padding:18px">'+emptyBox("Date insuficiente pentru trend.")+'</div>';
-    var W=620,H=190,pad=30, max=Math.max.apply(null,points.map(function(p){return p[1];}).concat([1]));
-    var step=(W-pad*2)/(n-1);
-    var xs=points.map(function(p,i){return pad+i*step;}), ys=points.map(function(p){return H-pad-(p[1]/max)*(H-pad*2-6);});
-    var line="M"+xs[0].toFixed(1)+" "+ys[0].toFixed(1);
-    for(var i=1;i<n;i++){ var cx=((xs[i-1]+xs[i])/2).toFixed(1); line+=" C"+cx+" "+ys[i-1].toFixed(1)+" "+cx+" "+ys[i].toFixed(1)+" "+xs[i].toFixed(1)+" "+ys[i].toFixed(1); }
-    var area=line+" L"+xs[n-1].toFixed(1)+" "+(H-pad)+" L"+xs[0].toFixed(1)+" "+(H-pad)+" Z";
-    var grid=""; for(var g=0;g<=3;g++){ var gy=(pad+g*((H-pad*2)/3)).toFixed(1); grid+='<line x1="'+pad+'" y1="'+gy+'" x2="'+(W-pad)+'" y2="'+gy+'" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>'; }
-    var dots=xs.map(function(x,i){return '<circle cx="'+x.toFixed(1)+'" cy="'+ys[i].toFixed(1)+'" r="4" fill="var(--bg-base)" stroke="var(--lime)" stroke-width="2.5"/>';}).join("");
-    var labels=points.map(function(p,i){return '<text x="'+xs[i].toFixed(1)+'" y="'+(H-9)+'" fill="var(--faint)" font-size="11" text-anchor="middle">'+esc(p[0])+'</text>';}).join("");
-    return '<div style="padding:14px 12px 6px"><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;overflow:visible">'+
-      '<defs><linearGradient id="zgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--green);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--green);stop-opacity:0"/></linearGradient></defs>'+
-      grid+'<path d="'+area+'" fill="url(#zgrad)" class="area-fill"/><path class="area-line" d="'+line+'" fill="none" stroke="var(--lime)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--lime) 40%,transparent))"/>'+dots+labels+'</svg></div>';
-  }
   // grafic de bare verticale (coloane) cu gradient — curat, dashboard-style
   // vertical bar chart (columns) with gradient — clean, dashboard-style
   function barChartV(points){
@@ -649,12 +632,21 @@
   // handlere de evenimente (on*) și URI-uri javascript:.
   // Sanitizes CMS content on write (stored anti-XSS): strips dangerous tags,
   // event handlers (on*), and javascript: URIs.
+  // Se repeta pana nu se mai schimba nimic: o singura trecere poate lasa in urma
+  // un tag recompus (ex. „<scr<script></script>ipt>" devine „<script>").
+  // Repeats until nothing changes: a single pass can leave a reassembled tag behind
+  // (e.g. "<scr<script></script>ipt>" becomes "<script>").
   function sanitizeCms(s){
-    return String(s==null?"":s)
-      .replace(/<\s*(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,"")
-      .replace(/<\s*(script|iframe|object|embed|style)[^>]*\/?>/gi,"")
-      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"")
-      .replace(/(href|src)\s*=\s*("?)\s*javascript:[^"'>\s]*/gi,"$1=$2#");
+    var out=String(s==null?"":s), prev;
+    do {
+      prev=out;
+      out=out
+        .replace(/<\s*(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,"")
+        .replace(/<\s*\/?\s*(script|iframe|object|embed|style)[^>]*>/gi,"")
+        .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"")
+        .replace(/(href|src)\s*=\s*("?)\s*javascript:[^"'>\s]*/gi,"$1=$2#");
+    } while(out!==prev);
+    return out;
   }
   function secLanding(c){
     sb.from("landing_content").select("*").order("section",{ascending:true}).limit(500).then(function(r){
@@ -772,9 +764,13 @@
       Array.prototype.forEach.call(files,function(f){
         if(!/^image\/(png|jpe?g)$/.test(f.type)) return;
         var row=document.createElement("div"); row.style.cssText="display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;flex-wrap:wrap";
-        row.innerHTML='<img style="width:46px;height:46px;object-fit:contain;border-radius:8px;background:var(--glass)" src="'+URL.createObjectURL(f)+'">'+
-          '<div style="flex:1;min-width:160px"><b>'+esc(f.name)+'</b><br><span class="muted" style="font-size:13px">original: '+fmtB(f.size)+' <span class="conv"></span></span></div>'+
+        row.innerHTML='<div style="flex:1;min-width:160px"><b>'+esc(f.name)+'</b><br><span class="muted" style="font-size:13px">original: '+fmtB(f.size)+' <span class="conv"></span></span></div>'+
           '<div class="act"><span class="muted" style="font-size:13px">se convertește…</span></div>';
+        // previzualizarea ca element, nu ca text HTML / the preview as an element, not as HTML text
+        var thumb=document.createElement("img");
+        thumb.style.cssText="width:46px;height:46px;object-fit:contain;border-radius:8px;background:var(--glass)";
+        thumb.src=URL.createObjectURL(f);
+        row.insertBefore(thumb,row.firstChild);
         listEl.appendChild(row);
         imgToWebp(f,Q()).then(function(blob){
           var wn=webpName(f.name); converted.push({name:wn,blob:blob});
