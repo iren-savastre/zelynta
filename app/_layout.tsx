@@ -78,7 +78,7 @@ export default function RootLayout() {
         <title>Zelynta — scanează produse, înțelege etichetele</title>
         <meta
           name="description"
-          content="Scanezi un produs și afli scorul de sănătate, aditivii explicați, avertismentele și alternative mai bune. Fără cont, datele rămân la tine."
+          content="Scanezi un produs și afli scorul de sănătate, aditivii explicați, avertismentele și alternative mai bune. Fără cont, istoricul rămâne pe dispozitivul tău."
         />
       </Head>
       <ThemeProvider>
