@@ -207,7 +207,7 @@
     '<h3>'+esc(T("ck_modal_h"))+'</h3><p style="color:var(--muted);font-size:14px">'+esc(T("ck_modal_p"))+'</p>'+
     catRow(T("ck_cat_nec"),T("ck_cat_nec_d"),null,true)+
     catRow(T("ck_cat_func"),T("ck_cat_func_d"),"functional",false)+
-    catRow(T("ck_cat_an"),T("ck_cat_an_d"),"analytics",false)+
+    // fara rand „analytics": site-ul nu are statistici / no "analytics" row: the site has no statistics
     catRow(T("ck_cat_mk"),T("ck_cat_mk_d"),"marketing",false)+
     '<div class="ck-actions"><button class="btn btn-primary" data-ck="save">'+esc(T("ck_save"))+'</button>'+
     '<button class="btn btn-ghost" data-ck="all">'+esc(T("ck_all"))+'</button>'+
@@ -226,7 +226,7 @@
   function closeModal(){ ovl.classList.remove("show"); if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
   function hideBanner(){ banner.classList.remove("show"); }
   if(!getConsent()) banner.classList.add("show");
-  function applyAll(v){ var c={necessary:true,functional:v,analytics:v,marketing:v}; setConsent(c); fillModal(); }
+  function applyAll(v){ var c={necessary:true,functional:v,analytics:false,marketing:v}; setConsent(c); fillModal(); }
   document.addEventListener("click",function(e){
     var o=e.target.closest("[data-ck-open]"); if(o){ e.preventDefault(); openModal(); return; }
     var b=e.target.closest("[data-ck]"); if(!b) return;

@@ -1990,10 +1990,6 @@
         <label class="switch"><input type="checkbox" id="catFunctional" /><span class="slider"></span></label>
       </div>
       <div class="ck-cat">
-        <div><b data-i18n="cat3t">Analytics</b><br /><small data-i18n="cat3d">Statistici anonime de utilizare. Dezactivate implicit.</small></div>
-        <label class="switch"><input type="checkbox" id="catAnalytics" /><span class="slider"></span></label>
-      </div>
-      <div class="ck-cat">
         <div><b data-i18n="cat4t">Marketing</b><br /><small data-i18n="cat4d">Conținut promoțional personalizat. Dezactivate implicit.</small></div>
         <label class="switch"><input type="checkbox" id="catMarketing" /><span class="slider"></span></label>
       </div>
@@ -2007,24 +2003,6 @@
   <script src="assets/config.js"></script>
   <script>
     document.getElementById("yr").textContent = new Date().getFullYear();
-
-    /* ---------- analytics emitter (privacy-aware, doar cu consimțământ) ---------- */
-/* ---------- analytics emitter (privacy-aware, consent only) ---------- */
-    function track(name, meta){
-      try{
-        var SB=window.ZELYNTA_SUPABASE; if(!SB||!SB.url||!SB.anonKey) return;
-        var c=JSON.parse(localStorage.getItem("zelynta_consent")||"null"); if(!c||!c.analytics) return; // consent gating
-        var ua=navigator.userAgent||"";
-        var dev=/Tablet|iPad/i.test(ua)?"tablet":(/Mobi|Android/i.test(ua)?"mobile":"desktop");
-        var br=/Edg/.test(ua)?"Edge":/Firefox/.test(ua)?"Firefox":/Chrome/.test(ua)?"Chrome":/Safari/.test(ua)?"Safari":"Other";
-        var os=/Windows/.test(ua)?"Windows":/Android/.test(ua)?"Android":(/iPhone|iPad|iOS/.test(ua)?"iOS":(/Mac/.test(ua)?"macOS":(/Linux/.test(ua)?"Linux":"Other")));
-        fetch(SB.url+"/rest/v1/analytics_events",{method:"POST",headers:{apikey:SB.anonKey,Authorization:"Bearer "+SB.anonKey,"Content-Type":"application/json",Prefer:"return=minimal"},
-          body:JSON.stringify({event_name:name,path:location.pathname,locale:document.documentElement.lang||"ro",device_type:dev,browser:br,os:os,consent_category:"analytics",metadata_safe:meta||null})}).catch(function(){});
-      }catch(e){}
-    }
-    window.zTrack=track;
-    track("landing_view");
-    document.querySelectorAll('a[href*="play.google.com"]').forEach(function(a){ a.addEventListener("click",function(){ track("cta_click"); }); });
 
     /* ---------- limbi (selector traduce pagina) ---------- */
     const LANGS = [
@@ -4883,19 +4861,19 @@
     /* ---------- cookie consent ---------- */
     const banner=document.getElementById("cookieBanner");
     const ovl=document.getElementById("ckOverlay");
-    const fFunc=document.getElementById("catFunctional"), fAna=document.getElementById("catAnalytics"), fMkt=document.getElementById("catMarketing");
+    const fFunc=document.getElementById("catFunctional"), fMkt=document.getElementById("catMarketing");
     function getConsent(){ try{ return JSON.parse(localStorage.getItem("zelynta_consent")||"null"); }catch(e){ return null; } }
     function setConsent(c){ try{ localStorage.setItem("zelynta_consent", JSON.stringify(c)); }catch(e){} }
-    function openPrefs(){ const c=getConsent()||{functional:false,analytics:false,marketing:false}; fFunc.checked=!!c.functional; fAna.checked=!!c.analytics; fMkt.checked=!!c.marketing; ovl.classList.add("show"); }
+    function openPrefs(){ const c=getConsent()||{functional:false,marketing:false}; fFunc.checked=!!c.functional; fMkt.checked=!!c.marketing; ovl.classList.add("show"); }
     function closePrefs(){ ovl.classList.remove("show"); }
     function hideBanner(){ banner.classList.remove("show"); }
     if(!getConsent()) banner.classList.add("show");
-    document.getElementById("ckAccept").addEventListener("click",()=>{ setConsent({necessary:true,functional:true,analytics:true,marketing:true}); hideBanner(); });
+    document.getElementById("ckAccept").addEventListener("click",()=>{ setConsent({necessary:true,functional:true,analytics:false,marketing:true}); hideBanner(); });
     document.getElementById("ckX").addEventListener("click",()=>{ setConsent({necessary:true,functional:false,analytics:false,marketing:false}); hideBanner(); });
     document.getElementById("ckManage").addEventListener("click",openPrefs);
     document.getElementById("openPrefsFooter").addEventListener("click",openPrefs);
     document.getElementById("openPrefsBottom").addEventListener("click",openPrefs);
-    document.getElementById("ckSave").addEventListener("click",()=>{ setConsent({necessary:true,functional:fFunc.checked,analytics:fAna.checked,marketing:fMkt.checked}); closePrefs(); hideBanner(); });
+    document.getElementById("ckSave").addEventListener("click",()=>{ setConsent({necessary:true,functional:fFunc.checked,analytics:false,marketing:fMkt.checked}); closePrefs(); hideBanner(); });
     document.getElementById("ckClose").addEventListener("click",closePrefs);
     ovl.addEventListener("click",e=>{ if(e.target===ovl) closePrefs(); });
 
@@ -4965,7 +4943,7 @@
           b.addEventListener("click",()=>{ if(navigator.clipboard) navigator.clipboard.writeText(value).then(()=>{ b.textContent="✓ "+label; }).catch(()=>{}); });
           row.appendChild(b);
         });
-        status.appendChild(row); track("contact_submit");
+        status.appendChild(row);
       },400);
     });
 
@@ -5063,7 +5041,7 @@
         // directly; on the fallback path (mailto) we say the email app opened, not that the
         // review was already sent — otherwise the user would wrongly believe it worked, even
         // when the phone/browser had no email client configured.
-        function done(msg){ btn.removeAttribute("aria-busy"); status.className="form-status ok"; status.textContent=msg; f.reset(); avatarData=null; setAv(avBig,""); upCount(); sync(); loadApproved(); if(window.zTrack)window.zTrack("review_submit"); }
+        function done(msg){ btn.removeAttribute("aria-busy"); status.className="form-status ok"; status.textContent=msg; f.reset(); avatarData=null; setAv(avBig,""); upCount(); sync(); loadApproved(); }
         var SB=window.ZELYNTA_SUPABASE;
         if(SB && SB.url && SB.anonKey){
           fetch(SB.url+"/rest/v1/reviews",{method:"POST",headers:{apikey:SB.anonKey,Authorization:"Bearer "+SB.anonKey,"Content-Type":"application/json",Prefer:"return=minimal"},
