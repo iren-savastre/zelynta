@@ -50,6 +50,7 @@ import { NOVA_COLORS, NUTRI_COLORS, novaGroup, nutriScoreGrade } from "../utils/
 import {
   extractAdditiveTags,
   extractIngredientsSegment,
+  ingredientsLangFromLabel,
   ocrImage,
   ocrSimilarity,
 } from "../utils/ocr";
@@ -302,6 +303,16 @@ export default function Index() {
   // Dedicated ingredients-photo mode: the code scanner is completely off, the
   // camera focuses calmly, and the user picks the moment for the photo.
   const [ocrMode, setOcrMode] = useState(false);
+  // Produs gasit in Open Food Facts, dar fara ingrediente, completat cu o poza:
+  // pastram poza si textul citit, ca utilizatorul sa le poata trimite in OFF.
+  // A product found in Open Food Facts but without ingredients, filled in from a
+  // photo: we keep the photo and the read text so the user can send them to OFF.
+  const [ingrContrib, setIngrContrib] = useState<{
+    code: string;
+    photoUri: string;
+    text: string;
+    lang: string;
+  } | null>(null);
   const cameraRef = useRef<CameraView>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [zoomImage, setZoomImage] = useState<string | null>(null);
@@ -347,6 +358,7 @@ export default function Index() {
     // to write the result, otherwise a slow/failed one overwrites the product
     // already found with "not found".
     const seq = ++fetchSeqRef.current;
+    setIngrContrib(null);
     setLoading(true);
     setError("");
     setErrorKind(null);
@@ -650,6 +662,20 @@ export default function Index() {
       if (!hasIngredients) {
         merged.ingredients_text = segment;
         merged.lang = srcLang; // limba-sursa pentru traducerea automata // source language for automatic translation
+        // Textul merge in OFF doar daca stim sigur limba etichetei; altfel
+        // trimitem doar poza, sub limba principala a produsului.
+        // The text goes to OFF only if we know the label's language for sure;
+        // otherwise we only send the photo, under the product's main language.
+        const labelLang = ingredientsLangFromLabel(text, i18n.language);
+        const photoLang = labelLang ?? String(prevProduct.lang || i18n.language).slice(0, 2);
+        if (isContributionEnabled() && /^[a-z]{2}$/.test(photoLang) && photoUri) {
+          setIngrContrib({
+            code: String(prevProduct.code ?? ""),
+            photoUri,
+            text: labelLang ? segment : "",
+            lang: photoLang,
+          });
+        }
       }
       merged.additives_tags = [
         ...new Set([...(prevProduct.additives_tags ?? []), ...tags]),
@@ -1816,6 +1842,40 @@ const additiveDesc = selectedAdditive ? selectedAdditive.desc : "";
             >
               <Text style={styles.ocrFillButtonText}>📷 {t("readIngredients")}</Text>
             </TouchableOpacity>
+
+            {/* Produsul exista in OFF, dar fara ingrediente, iar utilizatorul
+                tocmai le-a fotografiat: ii oferim sa le trimita, ca data
+                viitoare oricine sa le vada direct la scanare. */}
+            {/* The product exists in OFF but without ingredients, and the user
+                just photographed them: we offer to send them, so next time
+                everyone sees them straight away when scanning. */}
+            {/* Serverul scrie doar in Open Food Facts si Open Beauty Facts. */}
+            {/* The server only writes to Open Food Facts and Open Beauty Facts. */}
+            {ingrContrib &&
+              ingrContrib.code === String(product?.code ?? "") &&
+              (product?._db ?? "food") !== "products" &&
+              product?._db !== "petfood" && (
+              <TouchableOpacity
+                style={styles.ocrFillButton}
+                onPress={() =>
+                  router.push({
+                    pathname: "/contribute",
+                    params: {
+                      mode: "ingredients",
+                      barcode: ingrContrib.code,
+                      ingredients: ingrContrib.text,
+                      lang: ingrContrib.lang,
+                      photo: ingrContrib.photoUri,
+                      db: product?._db === "beauty" ? "beauty" : "food",
+                    },
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={t("contribIngrBtn")}
+              >
+                <Text style={styles.ocrFillButtonText}>🌍 {t("contribIngrBtn")}</Text>
+              </TouchableOpacity>
+            )}
 
             {palm && (
               <View style={styles.palmBox}>

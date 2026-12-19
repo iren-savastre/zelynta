@@ -107,9 +107,17 @@ Deno.serve(async (req) => {
   if (!/^[0-9a-f-]{32,36}$/i.test(appUuid)) return reply(400, { ok: false, error: "app_uuid" });
   if (!DBS[db]) return reply(400, { ok: false, error: "db" });
 
-  const name = str(body[`product_name_${lang}`]);
-  const brands = str(body.brands);
-  const categories = str(body.categories);
+  // „ingredients" = produsul exista, dar fara ingrediente: primim doar poza
+  // listei si, optional, textul ei. Implicit: produs nou.
+  // "ingredients" = the product exists but has no ingredients: we only accept
+  // the list's photo and, optionally, its text. Default: a new product.
+  const mode = str(body.mode) || "new";
+  if (mode !== "new" && mode !== "ingredients") return reply(400, { ok: false, error: "mode" });
+  const ingredientsMode = mode === "ingredients";
+
+  const name = ingredientsMode ? "" : str(body[`product_name_${lang}`]);
+  const brands = ingredientsMode ? "" : str(body.brands);
+  const categories = ingredientsMode ? "" : str(body.categories);
   const ingredients = str(body[`ingredients_text_${lang}`]);
 
   // ---- Poze (optional): JPEG base64, „front" sau „ingredients" ----
@@ -134,9 +142,18 @@ Deno.serve(async (req) => {
     images.push({ field, bytes });
   }
 
-  // Numele e obligatoriu doar fara poza: din poza il completeaza voluntarii OFF.
-  // The name is required only without a photo: OFF volunteers fill it in from the photo.
-  if ((name.length < 2 && images.length === 0) || name.length > MAX_NAME) {
+  if (ingredientsMode) {
+    // Doar poza listei de ingrediente si/sau textul ei.
+    // Only the ingredients list's photo and/or its text.
+    if (images.length > 1 || images.some((im) => im.field !== "ingredients")) {
+      return reply(400, { ok: false, error: "image" });
+    }
+    if (images.length === 0 && ingredients.length < 3) {
+      return reply(400, { ok: false, error: "ingredients" });
+    }
+  } else if ((name.length < 2 && images.length === 0) || name.length > MAX_NAME) {
+    // Numele e obligatoriu doar fara poza: din poza il completeaza voluntarii OFF.
+    // The name is required only without a photo: OFF volunteers fill it in from the photo.
     return reply(400, { ok: false, error: "name" });
   }
   if (brands.length > MAX_BRANDS || categories.length > MAX_CATEGORIES) {
@@ -176,17 +193,31 @@ Deno.serve(async (req) => {
   // Posting to product_jqm2 also EDITS an existing product, so anyone calling
   // the function directly (not from the app) could overwrite the names of real
   // products with the Zelynta account. We only accept products that are truly missing.
+  // In modul „ingrediente" e invers: produsul TREBUIE sa existe in aceasta baza,
+  // iar Open Food Facts trebuie sa-l marcheze ca fiind fara ingrediente
+  // („en:ingredients-to-be-completed"). Asa nu putem strica o lista existenta.
+  // In "ingredients" mode it's the other way round: the product MUST exist in
+  // this database, and Open Food Facts must flag it as having no ingredients
+  // ("en:ingredients-to-be-completed"). That way we can't damage an existing list.
   try {
-    const res = await fetch(`${DBS[db]}/api/v2/product/${code}?fields=code`, {
+    const res = await fetch(`${DBS[db]}/api/v2/product/${code}?fields=code,states_tags`, {
       headers: { "User-Agent": "Zelynta/" + appVersion + " (suport@zelynta.com)" },
     });
     const data = await res.json().catch(() => null);
-    // „found with a different product type": codul exista deja in cealalta baza
-    // (ex. aliment trimis ca parfum) — tot produs existent, nu-l mutam.
-    // "found with a different product type": the code already exists in the other
-    // database (e.g. a food submitted as a perfume) — still an existing product, we don't move it.
-    const exists = data?.status === 1 || /different product type/i.test(String(data?.status_verbose ?? ""));
-    if (exists) return reply(422, { ok: false, error: "exists" });
+    if (ingredientsMode) {
+      if (data?.status !== 1) return reply(422, { ok: false, error: "missing" });
+      const states: unknown[] = Array.isArray(data?.product?.states_tags) ? data.product.states_tags : [];
+      if (!states.includes("en:ingredients-to-be-completed")) {
+        return reply(422, { ok: false, error: "has ingredients" });
+      }
+    } else {
+      // „found with a different product type": codul exista deja in cealalta baza
+      // (ex. aliment trimis ca parfum) — tot produs existent, nu-l mutam.
+      // "found with a different product type": the code already exists in the other
+      // database (e.g. a food submitted as a perfume) — still an existing product, we don't move it.
+      const exists = data?.status === 1 || /different product type/i.test(String(data?.status_verbose ?? ""));
+      if (exists) return reply(422, { ok: false, error: "exists" });
+    }
   } catch (e) {
     console.error("off-contribute OFF lookup", code, db, String(e));
     return reply(502, { ok: false, error: "upstream" });
@@ -205,16 +236,24 @@ Deno.serve(async (req) => {
     app_version: appVersion,
     app_uuid: installHash.slice(0, 32),
     code,
-    lang,
-    comment: "Added from the Zelynta app",
+    comment: ingredientsMode ? "Ingredients added from the Zelynta app" : "Added from the Zelynta app",
   });
+  // `lang` e limba principala a produsului: o setam doar la produse noi, ca sa
+  // nu schimbam limba unui produs existent.
+  // `lang` is the product's main language: we only set it on new products, so
+  // we don't change an existing product's language.
+  if (!ingredientsMode) form.set("lang", lang);
   if (name) form.set(`product_name_${lang}`, name);
   if (brands) form.set("brands", brands);
   if (categories) form.set("categories", categories);
   if (ingredients) form.set(`ingredients_text_${lang}`, ingredients);
 
+  // Doar poza, fara text: nu avem ce scrie in produs, trecem direct la poza.
+  // Photo only, no text: nothing to write into the product, we go straight to the photo.
+  const writeProduct = !ingredientsMode || ingredients.length > 0;
+
   let offStatus: unknown = null;
-  try {
+  if (writeProduct) try {
     const res = await fetch(`${DBS[db]}/cgi/product_jqm2.pl`, {
       method: "POST",
       body: form,
@@ -273,6 +312,10 @@ Deno.serve(async (req) => {
       console.error("off-contribute image fetch", code, db, im.field, String(e));
     }
   }
+
+  // Doar poza si niciuna n-a ajuns: atunci chiar n-am trimis nimic.
+  // Photo only and none got through: then we really sent nothing.
+  if (!writeProduct && photos === 0) return reply(502, { ok: false, error: "upstream" });
 
   return reply(200, { ok: true, status: offStatus, photos });
 });

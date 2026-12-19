@@ -3,7 +3,7 @@ import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -60,15 +60,27 @@ export default function Contribute() {
   const { width } = useWindowDimensions();
   const isDesktop = isWeb && width >= 900;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const paletteEmoji = (PALETTES.find((p) => p.id === palette) || PALETTES[0]).emoji;
+  const paletteEmoji = (PALETTES.find((p) => p.id === palette) || PALETTES[0])
+    .emoji;
 
   const params = useLocalSearchParams<{
     barcode?: string;
     name?: string;
     ingredients?: string;
     db?: string;
+    mode?: string;
+    photo?: string;
+    lang?: string;
   }>();
   const barcode = String(params.barcode ?? "");
+  // „ingredients": produsul exista in Open Food Facts, dar fara ingrediente.
+  // Trimitem doar poza listei si textul citit, in limba etichetei.
+  // "ingredients": the product exists in Open Food Facts but has no ingredients.
+  // We only send the list's photo and the read text, in the label's language.
+  const ingrMode = params.mode === "ingredients";
+  const labelLang = /^[a-z]{2}$/.test(String(params.lang ?? ""))
+    ? String(params.lang)
+    : "";
 
   // Numele si ingredientele pot veni pre-completate din OCR. Utilizatorul le
   // confirma sau le corecteaza — nu trimitem niciodata text nevazut de el.
@@ -76,18 +88,56 @@ export default function Contribute() {
   // or corrects them — we never submit text they haven't seen.
   const [name, setName] = useState(String(params.name ?? ""));
   const [brand, setBrand] = useState("");
-  const [ingredients, setIngredients] = useState(String(params.ingredients ?? ""));
+  const [ingredients, setIngredients] = useState(
+    String(params.ingredients ?? ""),
+  );
   // Alimentele merg in Open Food Facts, cosmeticele si parfumurile in Open
   // Beauty Facts — altfel un parfum ajunge in baza gresita si nimeni nu-l gaseste.
   // Food goes to Open Food Facts, cosmetics and perfumes to Open Beauty Facts —
   // otherwise a perfume lands in the wrong database and nobody finds it.
-  const [db, setDb] = useState<ContributionDb>(params.db === "beauty" ? "beauty" : "food");
+  const [db, setDb] = useState<ContributionDb>(
+    params.db === "beauty" ? "beauty" : "food",
+  );
 
   // Pozele: un produs nerecunoscut se poate trimite si doar cu o poza.
   // Photos: an unrecognized product can be sent with just a photo.
-  const [photos, setPhotos] = useState<Partial<Record<PhotoKind, PickedPhoto>>>({});
+  const [photos, setPhotos] = useState<Partial<Record<PhotoKind, PickedPhoto>>>(
+    {},
+  );
   const [camDenied, setCamDenied] = useState(false);
   const hasPhoto = Boolean(photos.front || photos.ingredients);
+
+  // Poza facuta deja pe ecranul principal: o pregatim (micsorata, JPEG base64)
+  // ca utilizatorul sa nu fie nevoit sa fotografieze din nou.
+  // The photo already taken on the main screen: we prepare it (downsized, JPEG
+  // base64) so the user doesn't have to take it again.
+  useEffect(() => {
+    const uri = String(params.photo ?? "");
+    if (!ingrMode || !uri) return;
+    let alive = true;
+    manipulateAsync(uri, [{ resize: { width: PHOTO_MAX_SIDE } }], {
+      compress: 0.8,
+      format: SaveFormat.JPEG,
+      base64: true,
+    })
+      .then((m) => {
+        if (alive && m.base64) {
+          setPhotos((p) =>
+            p.ingredients
+              ? p
+              : { ...p, ingredients: { uri: m.uri, base64: m.base64! } },
+          );
+        }
+      })
+      .catch(() => {
+        // poza nu mai e disponibila — utilizatorul o poate face din nou
+        // the photo isn't available anymore — the user can take it again
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -103,7 +153,10 @@ export default function Contribute() {
           return;
         }
       }
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 1 };
+      const opts: ImagePicker.ImagePickerOptions = {
+        mediaTypes: ["images"],
+        quality: 1,
+      };
       const r =
         source === "camera"
           ? await ImagePicker.launchCameraAsync(opts)
@@ -152,8 +205,12 @@ export default function Contribute() {
       brands: brand,
       ingredientsText: ingredients,
       db,
-      lang: i18n.language,
-      photos: (Object.keys(photos) as PhotoKind[]).map((k) => ({ kind: k, base64: photos[k]!.base64 })),
+      lang: ingrMode && labelLang ? labelLang : i18n.language,
+      mode: ingrMode ? "ingredients" : "new",
+      photos: (Object.keys(photos) as PhotoKind[]).map((k) => ({
+        kind: k,
+        base64: photos[k]!.base64,
+      })),
     });
     setSending(false);
     if (r.ok) setSent(true);
@@ -165,7 +222,7 @@ export default function Contribute() {
   function errorText(kind: ContributeErrorKind): string {
     switch (kind) {
       case "INVALID_INPUT":
-        return t("contribErrInvalid");
+        return ingrMode ? t("contribIngrErrInvalid") : t("contribErrInvalid");
       case "NETWORK_ERROR":
         return t("errorConnection");
       case "RATE_LIMITED":
@@ -177,7 +234,12 @@ export default function Contribute() {
     }
   }
 
-  const canSend = (name.trim().length >= 2 || hasPhoto) && !sending && isContributionEnabled();
+  const canSend =
+    (ingrMode
+      ? Boolean(photos.ingredients) || ingredients.trim().length >= 3
+      : name.trim().length >= 2 || hasPhoto) &&
+    !sending &&
+    isContributionEnabled();
 
   return (
     <View style={styles.screen}>
@@ -193,7 +255,9 @@ export default function Contribute() {
         >
           <Ionicons name="chevron-back" size={22} color={colors.primary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t("contribTitle")}</Text>
+        <Text style={styles.headerTitle}>
+          {ingrMode ? t("contribIngrTitle") : t("contribTitle")}
+        </Text>
         <View style={styles.iconTileGhost} />
       </View>
 
@@ -202,7 +266,10 @@ export default function Contribute() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={[styles.scroll, isDesktop && styles.scrollDesktop]}
+          contentContainerStyle={[
+            styles.scroll,
+            isDesktop && styles.scrollDesktop,
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           {sent ? (
@@ -211,7 +278,9 @@ export default function Contribute() {
             <View style={styles.okCard}>
               <Text style={styles.okIcon}>🌍</Text>
               <Text style={styles.okTitle}>{t("contribOk")}</Text>
-              <Text style={styles.okHint}>{t("contribOkHint")}</Text>
+              <Text style={styles.okHint}>
+                {ingrMode ? t("contribIngrOkHint") : t("contribOkHint")}
+              </Text>
               <TouchableOpacity
                 style={styles.primaryBtn}
                 onPress={goBack}
@@ -223,9 +292,15 @@ export default function Contribute() {
           ) : (
             <>
               <View style={styles.introCard}>
-                <Text style={styles.intro}>{t("contribIntro")}</Text>
+                <Text style={styles.intro}>
+                  {ingrMode ? t("contribIngrIntro") : t("contribIntro")}
+                </Text>
                 <View style={styles.privacyRow}>
-                  <Ionicons name="lock-closed-outline" size={14} color={colors.textMuted} />
+                  <Ionicons
+                    name="lock-closed-outline"
+                    size={14}
+                    color={colors.textMuted}
+                  />
                   <Text style={styles.privacy}>{t("contribPrivacy")}</Text>
                 </View>
               </View>
@@ -235,34 +310,48 @@ export default function Contribute() {
               <View style={styles.field}>
                 <Text style={styles.label}>{t("contribBarcode")}</Text>
                 <View style={styles.readonlyBox}>
-                  <Ionicons name="barcode-outline" size={18} color={colors.textMuted} />
+                  <Ionicons
+                    name="barcode-outline"
+                    size={18}
+                    color={colors.textMuted}
+                  />
                   <Text style={styles.readonlyTxt}>{barcode || "—"}</Text>
                 </View>
               </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>{t("contribType")}</Text>
-                <View style={styles.typeRow}>
-                  {(["food", "beauty"] as ContributionDb[]).map((d) => {
-                    const on = db === d;
-                    const label = d === "food" ? t("contribTypeFood") : t("contribTypeBeauty");
-                    return (
-                      <TouchableOpacity
-                        key={d}
-                        style={[styles.typeChip, on && styles.typeChipOn]}
-                        onPress={() => setDb(d)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={label}
-                      >
-                        <Text style={[styles.typeChipTxt, on && styles.typeChipTxtOn]}>
-                          {d === "food" ? "🍎" : "🧴"} {label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+              {!ingrMode && (
+                <View style={styles.field}>
+                  <Text style={styles.label}>{t("contribType")}</Text>
+                  <View style={styles.typeRow}>
+                    {(["food", "beauty"] as ContributionDb[]).map((d) => {
+                      const on = db === d;
+                      const label =
+                        d === "food"
+                          ? t("contribTypeFood")
+                          : t("contribTypeBeauty");
+                      return (
+                        <TouchableOpacity
+                          key={d}
+                          style={[styles.typeChip, on && styles.typeChipOn]}
+                          onPress={() => setDb(d)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={label}
+                        >
+                          <Text
+                            style={[
+                              styles.typeChipTxt,
+                              on && styles.typeChipTxtOn,
+                            ]}
+                          >
+                            {d === "food" ? "🍎" : "🧴"} {label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
+              )}
 
               {/* Pozele: fata produsului si lista de ingrediente. Destule singure
                   pentru un produs nerecunoscut — voluntarii OFF completeaza restul. */}
@@ -270,21 +359,40 @@ export default function Contribute() {
                   own for an unrecognized product — OFF volunteers fill in the rest. */}
               <View style={styles.field}>
                 <Text style={styles.label}>
-                  {t("contribPhotos")} <Text style={styles.optional}>{t("contribOptional")}</Text>
+                  {t("contribPhotos")}{" "}
+                  {!ingrMode && (
+                    <Text style={styles.optional}>{t("contribOptional")}</Text>
+                  )}
                 </Text>
-                <Text style={styles.photoHint}>{t("contribPhotosHint")}</Text>
+                {!ingrMode && (
+                  <Text style={styles.photoHint}>{t("contribPhotosHint")}</Text>
+                )}
                 <View style={styles.photoRow}>
-                  {(["front", "ingredients"] as PhotoKind[]).map((k) => {
+                  {(
+                    (ingrMode
+                      ? ["ingredients"]
+                      : ["front", "ingredients"]) as PhotoKind[]
+                  ).map((k) => {
                     const ph = photos[k];
-                    const title = k === "front" ? t("contribPhotoFront") : t("contribPhotoIngr");
+                    const title =
+                      k === "front"
+                        ? t("contribPhotoFront")
+                        : t("contribPhotoIngr");
                     return (
-                      <View key={k} style={[styles.photoSlot, ph && styles.photoSlotOn]}>
+                      <View
+                        key={k}
+                        style={[styles.photoSlot, ph && styles.photoSlotOn]}
+                      >
                         <Text style={styles.photoTitle} numberOfLines={2}>
                           {title}
                         </Text>
                         {ph ? (
                           <View style={styles.photoImgWrap}>
-                            <Image source={{ uri: ph.uri }} style={styles.photoImg} resizeMode="cover" />
+                            <Image
+                              source={{ uri: ph.uri }}
+                              style={styles.photoImg}
+                              resizeMode="cover"
+                            />
                             <TouchableOpacity
                               style={styles.photoRemove}
                               onPress={() => removePhoto(k)}
@@ -302,8 +410,14 @@ export default function Contribute() {
                               accessibilityRole="button"
                               accessibilityLabel={`${t("contribTakePhoto")}: ${title}`}
                             >
-                              <Ionicons name="camera-outline" size={17} color={colors.primary} />
-                              <Text style={styles.photoBtnTxt}>{t("contribTakePhoto")}</Text>
+                              <Ionicons
+                                name="camera-outline"
+                                size={17}
+                                color={colors.primary}
+                              />
+                              <Text style={styles.photoBtnTxt}>
+                                {t("contribTakePhoto")}
+                              </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                               style={styles.photoBtn}
@@ -311,8 +425,14 @@ export default function Contribute() {
                               accessibilityRole="button"
                               accessibilityLabel={`${t("contribPickPhoto")}: ${title}`}
                             >
-                              <Ionicons name="images-outline" size={17} color={colors.primary} />
-                              <Text style={styles.photoBtnTxt}>{t("contribPickPhoto")}</Text>
+                              <Ionicons
+                                name="images-outline"
+                                size={17}
+                                color={colors.primary}
+                              />
+                              <Text style={styles.photoBtnTxt}>
+                                {t("contribPickPhoto")}
+                              </Text>
                             </TouchableOpacity>
                           </>
                         )}
@@ -320,45 +440,64 @@ export default function Contribute() {
                     );
                   })}
                 </View>
-                {camDenied && <Text style={styles.photoWarn}>{t("contribCamDenied")}</Text>}
+                {camDenied && (
+                  <Text style={styles.photoWarn}>{t("contribCamDenied")}</Text>
+                )}
               </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>
-                  {t("contribName")}
-                  {hasPhoto && <Text style={styles.optional}> {t("contribOptional")}</Text>}
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder={t("contribNamePh")}
-                  placeholderTextColor={colors.textFaint}
-                  autoCapitalize="sentences"
-                  accessibilityLabel={t("contribName")}
-                />
-              </View>
+              {!ingrMode && (
+                <>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>
+                      {t("contribName")}
+                      {hasPhoto && (
+                        <Text style={styles.optional}>
+                          {" "}
+                          {t("contribOptional")}
+                        </Text>
+                      )}
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      value={name}
+                      onChangeText={setName}
+                      placeholder={t("contribNamePh")}
+                      placeholderTextColor={colors.textFaint}
+                      autoCapitalize="sentences"
+                      accessibilityLabel={t("contribName")}
+                    />
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>
-                  {t("contribBrand")} <Text style={styles.optional}>{t("contribOptional")}</Text>
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={brand}
-                  onChangeText={setBrand}
-                  placeholder={t("contribBrandPh")}
-                  placeholderTextColor={colors.textFaint}
-                  autoCapitalize="words"
-                  accessibilityLabel={t("contribBrand")}
-                />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>
+                      {t("contribBrand")}{" "}
+                      <Text style={styles.optional}>
+                        {t("contribOptional")}
+                      </Text>
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      value={brand}
+                      onChangeText={setBrand}
+                      placeholder={t("contribBrandPh")}
+                      placeholderTextColor={colors.textFaint}
+                      autoCapitalize="words"
+                      accessibilityLabel={t("contribBrand")}
+                    />
+                  </View>
+                </>
+              )}
 
               <View style={styles.field}>
                 <Text style={styles.label}>
                   {t("contribIngredients")}{" "}
                   <Text style={styles.optional}>{t("contribOptional")}</Text>
                 </Text>
+                {ingrMode && (
+                  <Text style={styles.photoHint}>
+                    {t("contribIngrTextHint")}
+                  </Text>
+                )}
                 <TextInput
                   style={[styles.input, styles.inputMulti]}
                   value={ingredients}
@@ -374,7 +513,11 @@ export default function Contribute() {
 
               {errKind && (
                 <View style={styles.errBox}>
-                  <Ionicons name="alert-circle-outline" size={18} color="#b3261e" />
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={18}
+                    color="#b3261e"
+                  />
                   <Text style={styles.errTxt}>{errorText(errKind)}</Text>
                 </View>
               )}
@@ -384,15 +527,21 @@ export default function Contribute() {
                 onPress={submit}
                 disabled={!canSend}
                 accessibilityRole="button"
-                accessibilityLabel={t("contribSubmit")}
+                accessibilityLabel={
+                  ingrMode ? t("contribIngrTitle") : t("contribSubmit")
+                }
               >
                 {sending ? (
                   <>
                     <ActivityIndicator color="#fff" size="small" />
-                    <Text style={styles.primaryBtnTxt}>{t("contribSending")}</Text>
+                    <Text style={styles.primaryBtnTxt}>
+                      {t("contribSending")}
+                    </Text>
                   </>
                 ) : (
-                  <Text style={styles.primaryBtnTxt}>{t("contribSubmit")}</Text>
+                  <Text style={styles.primaryBtnTxt}>
+                    {ingrMode ? t("contribIngrTitle") : t("contribSubmit")}
+                  </Text>
                 )}
               </TouchableOpacity>
             </>
@@ -427,7 +576,9 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      ...(isWeb ? ({ boxShadow: "0 6px 14px rgba(20,48,31,0.12)" } as any) : { elevation: 3 }),
+      ...(isWeb
+        ? ({ boxShadow: "0 6px 14px rgba(20,48,31,0.12)" } as any)
+        : { elevation: 3 }),
     },
     iconTileGhost: { width: 42, height: 42 },
     headerTitle: { fontSize: 19, fontWeight: "800", color: c.text },
@@ -475,7 +626,13 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.surface,
     },
     photoSlotOn: { borderStyle: "solid", borderColor: c.primary },
-    photoTitle: { fontSize: 13, fontWeight: "700", color: c.text, textAlign: "center", minHeight: 34 },
+    photoTitle: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: c.text,
+      textAlign: "center",
+      minHeight: 34,
+    },
     photoBtn: {
       flexDirection: "row",
       alignItems: "center",
@@ -490,7 +647,12 @@ const makeStyles = (c: ThemeColors) =>
     },
     photoBtnTxt: { fontSize: 13, fontWeight: "700", color: c.primary },
     photoImgWrap: { position: "relative" },
-    photoImg: { width: "100%", height: 130, borderRadius: 10, backgroundColor: c.surfaceAlt },
+    photoImg: {
+      width: "100%",
+      height: 130,
+      borderRadius: 10,
+      backgroundColor: c.surfaceAlt,
+    },
     photoRemove: {
       position: "absolute",
       top: 6,
@@ -530,7 +692,12 @@ const makeStyles = (c: ThemeColors) =>
       paddingHorizontal: 14,
       paddingVertical: 12,
     },
-    readonlyTxt: { fontSize: 15, fontWeight: "700", color: c.textMuted, letterSpacing: 0.5 },
+    readonlyTxt: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: c.textMuted,
+      letterSpacing: 0.5,
+    },
 
     errBox: {
       flexDirection: "row",
@@ -566,7 +733,12 @@ const makeStyles = (c: ThemeColors) =>
       marginTop: 20,
     },
     okIcon: { fontSize: 44 },
-    okTitle: { fontSize: 20, fontWeight: "800", color: c.text, textAlign: "center" },
+    okTitle: {
+      fontSize: 20,
+      fontWeight: "800",
+      color: c.text,
+      textAlign: "center",
+    },
     okHint: {
       fontSize: 14,
       lineHeight: 20,

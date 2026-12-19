@@ -8,8 +8,11 @@ import { fetchWithTimeout } from "./net";
 // OCR.space API key — read from the environment (EXPO_PUBLIC_OCR_KEY); "helloworld"
 // is the free (rate-limited) demo key used only as a fallback in development.
 // For production, set your own key from https://ocr.space/ocrapi
-const OCR_API_KEY =
-  (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_OCR_KEY) || "helloworld";
+// Expo pune valoarea in aplicatie DOAR la forma exacta process.env.EXPO_PUBLIC_...
+// (fara „?."): cu „process.env?." cheia nu ajungea deloc in aplicatia construita.
+// Expo bakes the value into the app ONLY for the exact form process.env.EXPO_PUBLIC_...
+// (no "?."): with "process.env?." the key never reached the built app.
+const OCR_API_KEY = process.env.EXPO_PUBLIC_OCR_KEY || "helloworld";
 
 if (OCR_API_KEY === "helloworld" && typeof __DEV__ !== "undefined" && __DEV__) {
   // Avertisment doar în dezvoltare: cheia demo e puternic limitată în producție.
@@ -102,6 +105,22 @@ const ING_KEYWORDS: { lang: string; re: RegExp }[] = [
 // net weight, manufacturer) — in the languages commonly found on labels.
 const ING_END_RE =
   /(poate con[tț]ine|urme de|may contain|kan sporen|peut contenir|può contenere|puede contener|kann spuren|może zawierać|может содержать|a conserver|à conserver|conserver|bewaren|store in|p[aă]stra|netto|net weight|poids net|nettogewicht|mindestens haltbar|best before|[aà] consommer|da consumarsi|consumir antes|tegen warmte|ungeöffnet|hergestellt|fabricat|produced by|suggestion de|може да съдържа|следи от|срок на годност|да се съхранява|μπορεί να περιέχει|ίχνη από|ανάλωση κατά προτίμηση|διατηρείται|mund të përmbajë|gjurmë|afati i përdorimit|ruajeni)/i;
+
+/**
+ * Limba listei de ingrediente, DOAR daca eticheta contine cuvantul care o
+ * anunta („Ingrediente:", „Ingredienti:"...). Altfel null: nu ghicim limba,
+ * pentru ca in Open Food Facts textul intr-o limba gresita e o greseala reala.
+ * The ingredients list's language, ONLY if the label contains the word that
+ * introduces it ("Ingredients:", "Ingredienti:"...). Otherwise null: we don't
+ * guess the language, because in Open Food Facts text under the wrong language is a real error.
+ */
+export function ingredientsLangFromLabel(text: string, preferredLang: string): string | null {
+  const found = ING_KEYWORDS.some((k) => {
+    k.re.lastIndex = 0;
+    return k.re.test(text);
+  });
+  return found ? extractIngredientsSegment(text, preferredLang).srcLang : null;
+}
 
 export function extractIngredientsSegment(
   text: string,

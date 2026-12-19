@@ -16,8 +16,10 @@ import Constants from "expo-constants";
 // of sync across three different files.
 export const APP_NAME = "Zelynta";
 
+// Forma exacta process.env.EXPO_PUBLIC_..., fara „?.", altfel Expo n-o inlocuieste.
+// The exact form process.env.EXPO_PUBLIC_..., without "?.", or Expo won't replace it.
 export const APP_VERSION =
-  (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_APP_VERSION) ||
+  process.env.EXPO_PUBLIC_APP_VERSION ||
   Constants.expoConfig?.version ||
   "1.0.0";
 

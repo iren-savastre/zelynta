@@ -43,8 +43,13 @@ import { APP_NAME, APP_VERSION, OFF_USER_AGENT } from "./userAgent";
  * disabled entirely — see `isContributionEnabled()`.
  */
 
-const PROXY_URL =
-  (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_CONTRIB_URL) || "";
+// Expo pune valoarea in aplicatie DOAR la forma exacta process.env.EXPO_PUBLIC_...
+// (fara „?."): cu „process.env?." adresa nu ajungea deloc in aplicatia construita,
+// iar formularul „Adauga produsul" ramanea oprit (versiunile 18 si 19).
+// Expo bakes the value into the app ONLY for the exact form process.env.EXPO_PUBLIC_...
+// (no "?."): with "process.env?." the address never reached the built app, and the
+// "Add the product" form stayed disabled (versions 18 and 19).
+const PROXY_URL = process.env.EXPO_PUBLIC_CONTRIB_URL || "";
 
 
 /** Contributia e disponibila doar daca proxy-ul a fost configurat. */
@@ -86,7 +91,20 @@ export type ContributionDraft = {
    * With a photo the name becomes optional: OFF volunteers fill it in from the image.
    */
   photos?: ContributionPhoto[];
+  /**
+   * "new" (implicit) = produs care lipseste complet. "ingredients" = produsul
+   * exista in Open Food Facts, dar fara ingrediente: trimitem doar poza cu
+   * lista si, optional, textul ei. Serverul accepta asta numai daca produsul
+   * chiar nu are ingrediente, deci nu poate suprascrie munca altcuiva.
+   * "new" (default) = a product that's missing entirely. "ingredients" = the
+   * product exists in Open Food Facts but has no ingredients: we only send the
+   * list's photo and, optionally, its text. The server accepts this only if the
+   * product really has no ingredients, so it can't overwrite anyone's work.
+   */
+  mode?: ContributionMode;
 };
+
+export type ContributionMode = "new" | "ingredients";
 
 /** „front" = fata produsului, „ingredients" = lista de ingrediente. */
 /** "front" = the product's front, "ingredients" = the ingredients list. */
@@ -122,9 +140,21 @@ export async function contributeProduct(
 
   const barcode = String(draft.barcode || "").trim();
   const name = String(draft.productName || "").trim();
-  const photos = (draft.photos ?? []).filter((p) => p && p.base64);
-  // nevoie de cod + (nume sau macar o poza) / needs a code + (a name or at least one photo)
-  if (!isPlausibleBarcode(barcode) || (name.length < 2 && photos.length === 0)) {
+  const ingredientsMode = draft.mode === "ingredients";
+  // In modul „ingrediente" trimitem doar poza listei, nu si fata produsului.
+  // In "ingredients" mode we only send the list's photo, not the product's front.
+  const photos = (draft.photos ?? []).filter(
+    (p) => p && p.base64 && (!ingredientsMode || p.kind === "ingredients")
+  );
+  const ingredientsText = String(draft.ingredientsText || "").trim();
+  if (!isPlausibleBarcode(barcode)) return { ok: false, kind: "INVALID_INPUT" };
+  if (ingredientsMode) {
+    // nevoie de poza cu ingrediente sau de text / needs the ingredients photo or the text
+    if (photos.length === 0 && ingredientsText.length < 3) {
+      return { ok: false, kind: "INVALID_INPUT" };
+    }
+  } else if (name.length < 2 && photos.length === 0) {
+    // nevoie de nume sau macar o poza / needs a name or at least one photo
     return { ok: false, kind: "INVALID_INPUT" };
   }
 
@@ -143,12 +173,16 @@ export async function contributeProduct(
     lang,
     db: draft.db === "beauty" ? "beauty" : "food",
   };
-  if (name) payload[`product_name_${lang}`] = name;
   if (photos.length) payload.images = photos.map((p) => ({ field: p.kind, data: p.base64 }));
-  if (draft.brands?.trim()) payload.brands = draft.brands.trim();
-  if (draft.categories?.trim()) payload.categories = draft.categories.trim();
-  if (draft.ingredientsText?.trim()) {
-    payload[`ingredients_text_${lang}`] = draft.ingredientsText.trim();
+  if (ingredientsText) payload[`ingredients_text_${lang}`] = ingredientsText;
+  if (ingredientsMode) {
+    // Produsul exista deja: nu trimitem nume, marca sau categorii.
+    // The product already exists: we don't send a name, brand or categories.
+    payload.mode = "ingredients";
+  } else {
+    if (name) payload[`product_name_${lang}`] = name;
+    if (draft.brands?.trim()) payload.brands = draft.brands.trim();
+    if (draft.categories?.trim()) payload.categories = draft.categories.trim();
   }
 
   let res: Response;
