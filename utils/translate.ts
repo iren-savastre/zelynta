@@ -61,6 +61,50 @@ async function translateChunk(chunk: string, from: string, to: string): Promise<
   throw new Error("translation failed");
 }
 
+/**
+ * Traduce un text a carui limba NU o stim (ex. citit de pe o eticheta turceasca).
+ * MyMemory recunoaste singur limba („Autodetect") si o intoarce. Cu limba aflata
+ * traducem apoi normal, prin translateText (cu cache). `from` e null daca
+ * recunoasterea a esuat; atunci `text` e originalul.
+ * Translates a text whose language we DON'T know (e.g. read from a Turkish label).
+ * MyMemory detects the language on its own ("Autodetect") and returns it. With
+ * the detected language we then translate normally, via translateText (cached).
+ * `from` is null if detection failed; then `text` is the original.
+ */
+export async function translateAuto(
+  text: string,
+  to: string
+): Promise<{ text: string; from: string | null }> {
+  const clean = (text ?? "").trim();
+  if (!clean) return { text: clean, from: null };
+  const key = `xlate-lang:${clean.slice(0, 480)}`;
+  let from: string | null = memoryCache.get(key) ?? null;
+  if (!from) {
+    try {
+      from = (await AsyncStorage.getItem(key)) || null;
+    } catch {}
+  }
+  if (!from) {
+    try {
+      const url =
+        "https://api.mymemory.translated.net/get?q=" +
+        encodeURIComponent(splitChunks(clean)[0]) +
+        `&langpair=Autodetect|${to}`;
+      const res = await fetchWithTimeout(url, {}, 10000);
+      const data = res.ok ? await res.json() : null;
+      const d = String(data?.responseData?.detectedLanguage ?? "").slice(0, 2).toLowerCase();
+      if (/^[a-z]{2}$/.test(d)) {
+        from = d;
+        cacheSet(key, d);
+        AsyncStorage.setItem(key, d).catch(() => {});
+      }
+    } catch {}
+  }
+  if (!from) return { text: clean, from: null };
+  if (from === to) return { text: clean, from };
+  return { text: await translateText(clean, from, to), from };
+}
+
 // Traduce un text dintr-o limba in alta. Intoarce textul original daca ceva eseaza.
 // Translates a text from one language to another. Returns the original text if anything fails.
 export async function translateText(

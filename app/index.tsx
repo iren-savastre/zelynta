@@ -41,7 +41,7 @@ import { isContributionEnabled } from "../utils/offContribute";
 import { useBasket } from "../utils/basket";
 import { saveToHistory } from "../utils/history";
 import { getPalmNote, hasPalmOil } from "../utils/palm";
-import { translateText } from "../utils/translate";
+import { translateAuto, translateText } from "../utils/translate";
 import { pickM } from "../i18n/methodology";
 import BodyDiagram from "../components/BodyDiagram";
 import { organsForAdditive, organName } from "../utils/bodyMap";
@@ -644,6 +644,11 @@ export default function Index() {
     // we only keep the ingredients list, in the preferred language, and auto-translate it.
     const tags = extractAdditiveTags(text);
     const { segment, srcLang } = extractIngredientsSegment(text, i18n.language);
+    // Limba listei, doar daca eticheta o anunta („Ingrediente:", „İçindekiler:"...).
+    // Cu ea, traducerea stie din ce limba traduce; altfel o ghiceste serviciul.
+    // The list's language, only if the label announces it ("Ingredients:", "İçindekiler:"...).
+    // With it, the translation knows the source; otherwise the service detects it.
+    const labelLang = ingredientsLangFromLabel(text, i18n.language);
     if (prevProduct) {
       // COMPLETAM produsul existent, nu il stricam: textul din baza de date e
       // scris de oameni (procente corecte), pe cand OCR-ul mai greseste cifre
@@ -662,11 +667,12 @@ export default function Index() {
       if (!hasIngredients) {
         merged.ingredients_text = segment;
         merged.lang = srcLang; // limba-sursa pentru traducerea automata // source language for automatic translation
+        merged._ocr = true;
+        merged._ocrLang = labelLang;
         // Textul merge in OFF doar daca stim sigur limba etichetei; altfel
         // trimitem doar poza, sub limba principala a produsului.
         // The text goes to OFF only if we know the label's language for sure;
         // otherwise we only send the photo, under the product's main language.
-        const labelLang = ingredientsLangFromLabel(text, i18n.language);
         const photoLang = labelLang ?? String(prevProduct.lang || i18n.language).slice(0, 2);
         if (isContributionEnabled() && /^[a-z]{2}$/.test(photoLang) && photoUri) {
           setIngrContrib({
@@ -689,6 +695,8 @@ export default function Index() {
         image_url: photoUri,
         ingredients_text: segment,
         lang: srcLang, // limba-sursa pentru traducerea automata // source language for automatic translation
+        _ocr: true,
+        _ocrLang: labelLang,
         additives_tags: tags,
         nutriments: {},
         categories_tags: [],
@@ -786,6 +794,10 @@ export default function Index() {
       }
     }
 
+    // Text citit de pe o poza: limba o stim doar daca eticheta o anunta.
+    // Text read from a photo: we only know its language if the label announces it.
+    if (!sourceLang && product._ocrLang) sourceLang = product._ocrLang;
+
     // 3) Textul e deja in limba aleasa, doar ca fara sufix. Nu traducem nimic:
     // traducerea „din spaniola in romana" a unui text deja romanesc l-ar strica.
     // 3) The text is already in the chosen language, just without the
@@ -803,10 +815,38 @@ export default function Index() {
     // 4) We don't know what language it's in. We show it as-is, SAYING it's
     // the original text — better than a guessed translation, and better
     // than letting the user think the app mixed up its languages.
-    if (!sourceLang) {
+    if (!sourceLang && !product._ocr) {
       setIngredientsText(source);
       setIngredientsNote("original");
       return;
+    }
+
+    // 4b) Text de pe poza, fara limba cunoscuta (ex. eticheta turceasca fara
+    // „İçindekiler:"): serviciul de traducere recunoaste singur limba.
+    // 4b) Text from a photo with no known language (e.g. a Turkish label without
+    // "İçindekiler:"): the translation service detects the language itself.
+    if (!sourceLang) {
+      let stop = false;
+      setIngredientsText(source);
+      setIngredientsNote("translating");
+      translateAuto(source, lang)
+        .then(({ text: tx, from }) => {
+          if (stop) return;
+          if (from === lang) {
+            setIngredientsText(source); // era deja in limba aleasa / it was already in the chosen language
+            setIngredientsNote(null);
+            return;
+          }
+          const changed = from !== null && tx.trim() !== source.trim();
+          setIngredientsText(changed ? tx : source);
+          setIngredientsNote(changed ? "auto" : "original");
+        })
+        .catch(() => {
+          if (!stop) setIngredientsNote("original");
+        });
+      return () => {
+        stop = true;
+      };
     }
 
     // 5) Sursa e cunoscuta si diferita — traducem.

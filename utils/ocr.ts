@@ -97,6 +97,15 @@ const ING_KEYWORDS: { lang: string; re: RegExp }[] = [
   { lang: "bg", re: /съставки\s*[:;]/gi },
   { lang: "el", re: /συστατικά\s*[:;]/gi },
   { lang: "sq", re: /përbërës(?:it)?\s*[:;]/gi },
+  // Limbi des intalnite pe etichete, desi aplicatia nu e tradusa in ele
+  // (ex. ciocolata Tutku, din Turcia). Fara ele, textul ramanea netradus.
+  // Languages often found on labels, even though the app isn't translated into
+  // them (e.g. Tutku chocolate, from Turkey). Without them the text stayed untranslated.
+  { lang: "tr", re: /[iİIı]ç[iİIı]ndek[iİIı]ler\s*[:;]/gi },
+  { lang: "hu", re: /összetevők\s*[:;]/gi },
+  { lang: "cs", re: /složení\s*[:;]/gi },
+  { lang: "sk", re: /zloženie\s*[:;]/gi },
+  { lang: "hr", re: /sastav\s*[:;]/gi },
 ];
 
 // Fraze care marcheaza sfarsitul listei (alergeni "poate contine", pastrare,
@@ -104,7 +113,7 @@ const ING_KEYWORDS: { lang: string; re: RegExp }[] = [
 // Phrases that mark the end of the list (allergens "may contain", storage,
 // net weight, manufacturer) — in the languages commonly found on labels.
 const ING_END_RE =
-  /(poate con[tț]ine|urme de|may contain|kan sporen|peut contenir|può contenere|puede contener|kann spuren|może zawierać|может содержать|a conserver|à conserver|conserver|bewaren|store in|p[aă]stra|netto|net weight|poids net|nettogewicht|mindestens haltbar|best before|[aà] consommer|da consumarsi|consumir antes|tegen warmte|ungeöffnet|hergestellt|fabricat|produced by|suggestion de|може да съдържа|следи от|срок на годност|да се съхранява|μπορεί να περιέχει|ίχνη από|ανάλωση κατά προτίμηση|διατηρείται|mund të përmbajë|gjurmë|afati i përdorimit|ruajeni)/i;
+  /(poate con[tț]ine|urme de|may contain|kan sporen|peut contenir|può contenere|puede contener|kann spuren|może zawierać|может содержать|a conserver|à conserver|conserver|bewaren|store in|p[aă]stra|netto|net weight|poids net|nettogewicht|mindestens haltbar|best before|[aà] consommer|da consumarsi|consumir antes|tegen warmte|ungeöffnet|hergestellt|fabricat|produced by|suggestion de|може да съдържа|следи от|срок на годност|да се съхранява|μπορεί να περιέχει|ίχνη από|ανάλωση κατά προτίμηση|διατηρείται|mund të përmbajë|gjurmë|afati i përdorimit|ruajeni|eser miktarda|son tüketim|nyomokban|může obsahovat|môže obsahovať|može sadržavati)/i;
 
 /**
  * Limba listei de ingrediente, DOAR daca eticheta contine cuvantul care o
