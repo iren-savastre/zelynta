@@ -204,7 +204,12 @@ footer.ft::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;b
 
 /* responsive */
 @media (max-width:900px){
-  .legal-wrap{grid-template-columns:1fr;gap:18px}
+  /* minmax(0,1fr): coloana nu se mai lățește după tabelele late (min-width 640px);
+     doar tabelul se derulează, în .tbl-scroll. Altfel pagina ieșea din ecranul telefonului.
+     minmax(0,1fr): the column no longer widens to fit wide tables (min-width 640px);
+     only the table scrolls, inside .tbl-scroll. Otherwise the page overflowed the phone screen. */
+  .legal-wrap{grid-template-columns:minmax(0,1fr);gap:18px}
+  .legal-body{min-width:0}
   .split2{grid-template-columns:1fr;gap:24px}
   .toc{position:static;order:-1}
   .legal-body{padding:26px}
