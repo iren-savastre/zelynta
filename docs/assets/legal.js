@@ -172,6 +172,10 @@
         '<div class="col"><h4>'+esc(T("col_privacy"))+'</h4>'+
           L("legal/privacy.html",T("l_privacy"))+L("legal/cookies.html",T("l_cookies"))+
           L("legal/gdpr-rights.html",T("l_gdpr"))+L("privacy-contact.html",T("l_privcontact"))+'</div>'+
+        // „Sustine": ca in aplicatie / "Support us": like in the app
+        '<div class="col"><h4>'+esc(T("col_supportus"))+'</h4>'+
+          L("index.html#reviews",T("l_reviews"))+
+          '<a href="https://www.buymeacoffee.com/zelynta" target="_blank" rel="noopener">'+esc(T("l_donate"))+'</a></div>'+
       '</div>'+
       '<div class="ft-legal">'+
         '<span>© '+YEAR+' Irèn Savastre — '+esc(RIGHTS[LANG]||RIGHTS.ro)+'</span>'+
