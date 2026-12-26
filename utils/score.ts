@@ -35,9 +35,55 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// Pliaza textul pentru potrivire: fara diacritice (ş/ș, ţ/ț, é...), litere mici.
+// Etichetele scriu des „difosfati", „mono-şi digliceride" (ş cu sedila), iar
+// dictionarul „Difosfați", „Mono- și digliceride" — trebuie sa se potriveasca.
+// Folds text for matching: no diacritics (ş/ș, ţ/ț, é...), lowercase.
+// Labels often write "difosfati", "mono-şi digliceride" (cedilla ş), while the
+// dictionary has "Difosfați", "Mono- și digliceride" — they must match.
+export function foldText(s: string): string {
+  return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+// Cheia unui nume: pliat si fara spatii („mono- si" = „mono-si").
+// A name's key: folded and without spaces ("mono- si" = "mono-si").
+const nameKey = (s: string) => foldText(s).replace(/\s+/g, "");
+
+// Alte denumiri de pe etichete pentru aditivi care AU fisa in dictionar.
+// Other label names for additives that DO have an entry in the dictionary.
+const ADDITIVE_LABEL_ALIASES: Record<string, string[]> = {
+  e471: ["mono- și digliceride ale acizilor grași", "mono- and diglycerides of fatty acids", "mono- et diglycérides d'acides gras", "Mono- und Diglyceride von Speisefettsäuren", "моно- и диглицериди на мастни киселини", "mono- i digliceridi masnih kiselina", "mono- in digliceridi maščobnih kislin"],
+  e466: ["gumă de celuloză", "cellulose gum", "gomme de cellulose", "целулозна гума", "celulozna guma", "celulozni gumi"],
+};
+
+const GENERIC_BEFORE_PAREN = new Set(["E1442"]);
+
 function buildAnnIndex(lang: string): AnnIndex {
   if (annCache[lang]) return annCache[lang];
-  const byName = new Map<string, string>(); // nume(lowercase) -> cod E // name (lowercase) -> E code
+  // cheie pliata (fara diacritice si spatii) -> cod E
+  // folded key (no diacritics or spaces) -> E code
+  const byName = new Map<string, string>();
+  const patterns = new Map<string, string>(); // cheie -> nume pliat, pentru regex // key -> folded name, for the regex
+  const addName = (nm: string, ecode: string) => {
+    const variants = [nm.trim()];
+    // „Acid ascorbic (vit. C)" -> si „Acid ascorbic": pe eticheta nu apare paranteza.
+    // "Ascorbic acid (vit. C)" -> also "Ascorbic acid": labels don't show the parenthesis.
+    // Exceptie: la E1442 „Amidon modificat" e termenul generic (orice amidon
+    // modificat), iar numele specific e in paranteza -> se foloseste paranteza.
+    // Exception: for E1442 "Modified starch" is the generic term (any modified
+    // starch) and the specific name is in the parenthesis -> use the parenthesis.
+    const inner = GENERIC_BEFORE_PAREN.has(ecode) ? nm.match(/\(([^)]*)\)\s*$/)?.[1] : undefined;
+    const bare = inner ?? nm.replace(/\s*\([^)]*\)\s*$/, "");
+    if (bare.trim() && bare.trim() !== variants[0]) variants.push(bare.trim());
+    for (const v of variants) {
+      // doar nume specifice (evită cuvinte scurte comune); primul cod câștigă
+      // only specific names (avoids common short words); the first code wins
+      if (v.length < 6) continue;
+      const key = nameKey(v);
+      if (byName.has(key)) continue;
+      byName.set(key, ecode);
+      patterns.set(key, foldText(v));
+    }
+  };
   for (const code in additivesInfo) {
     const info: any = (additivesInfo as any)[code];
     const ecode = code.toUpperCase(); // ex. "E338" // e.g. "E338"
@@ -57,17 +103,20 @@ function buildAnnIndex(lang: string): AnnIndex {
     for (const nm of info?.alt ?? []) {
       if (nm) names.add(String(nm).trim());
     }
-    for (const nm of names) {
-      // doar nume specifice (evită cuvinte scurte comune); primul cod câștigă
-      // only specific names (avoids common short words); the first code wins
-      if (nm.length >= 6 && !byName.has(nm.toLowerCase())) byName.set(nm.toLowerCase(), ecode);
-    }
+    for (const nm of ADDITIVE_LABEL_ALIASES[code] ?? []) names.add(nm);
+    for (const nm of names) addName(nm, ecode);
   }
-  // o singură trecere, cu alternativă; cele mai lungi denumiri primele (câștigă)
-  // a single pass, with alternation; longest names first (they win)
-  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRe);
+  // o singură trecere, cu alternativă; cele mai lungi denumiri primele (câștigă).
+  // Regex-ul rulează pe text PLIAT (vezi foldText); spațiile din nume sunt
+  // flexibile („mono- si" prinde și „mono-si").
+  // a single pass, with alternation; longest names first (they win).
+  // The regex runs on FOLDED text (see foldText); spaces in names are
+  // flexible ("mono- si" also catches "mono-si").
+  const names = [...patterns.values()]
+    .sort((a, b) => b.length - a.length)
+    .map((n) => escapeRe(n).replace(/\s+/g, "\\s*"));
   const re = new RegExp(
-    "(^|[\\s,;:.()\\-/])(" + names.join("|") + ")(?![A-Za-zÀ-ÿ0-9])",
+    "(^|[\\s,;:.()\\-/])(" + names.join("|") + ")(?![a-z0-9\\u0400-\\u04ff\\u0370-\\u03ff])",
     "gi"
   );
   const idx = { re, byName };
@@ -116,7 +165,9 @@ export function stripAdditives(text: string, lang: string): string {
     // Strips E codes and known additive names; if no text remains, the
     // segment was made up only of additives and we drop it.
     re.lastIndex = 0;
-    const leftover = value
+    // Potrivirea numelor se face pe text pliat (fara diacritice), ca in index.
+    // Name matching runs on folded text (no diacritics), as in the index.
+    const leftover = foldText(value)
       .replace(E_CODE_RE, " ")
       .replace(re, " ")
       .replace(/[^A-Za-zÀ-ÿ]/g, "")
@@ -219,15 +270,30 @@ export function getAdditives(product: any, lang: string): AnalyzedAdditive[] {
     // Known additive names (e.g. "lysozyme", "annatto") -> the corresponding E code.
     const { re, byName } = buildAnnIndex(lang);
     re.lastIndex = 0;
+    const folded = foldText(text);
     let nm: RegExpExecArray | null;
-    while ((nm = re.exec(text)) !== null) {
-      const mapped = byName.get(String(nm[2]).toLowerCase());
+    while ((nm = re.exec(folded)) !== null) {
+      const mapped = byName.get(nameKey(nm[2]));
       if (mapped) addByCode(mapped);
       if (re.lastIndex === nm.index) re.lastIndex++;
     }
   }
 
   return out;
+}
+
+// Arata textul a lista de ingrediente? In baza de date, la „ingrediente" apar
+// uneori alte texte de pe ambalaj: „price 1.50", tabelul nutritional, data de
+// expirare. Fara virgule/punct si virgula nu e o lista — atunci NU avem voie sa
+// spunem „niciun aditiv detectat", ci ca nu stim si sa cerem poza.
+// Does the text look like an ingredient list? In the database, the
+// "ingredients" field sometimes holds other packaging text: "price 1.50", the
+// nutrition table, the expiry date. Without commas/semicolons it's not a list —
+// then we must NOT say "no additives detected", but that we don't know, and ask for a photo.
+export function looksLikeIngredientList(text: string): boolean {
+  const t = String(text ?? "").trim();
+  if (t.length < 15) return false;
+  return /[,;،、，]/.test(t);
 }
 
 export function getCosmetics(product: any, lang: string): AnalyzedAdditive[] {

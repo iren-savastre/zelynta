@@ -3,6 +3,8 @@ import { additiveStories } from "./additives.stories";
 import { additivesBgEl } from "./additives.bgel";
 import { additivesSq } from "./additives.sq";
 import { additiveStoriesSq } from "./additives.stories.sq";
+import { additivesMore1 } from "./additives.more1";
+import { additivesMore2 } from "./additives.more2";
 
 export const additivesInfo = {
   e160b: {
@@ -1099,6 +1101,12 @@ export const additivesInfo = {
     },
   },
 };
+
+// Adauga aditivii din additives.more1/2.ts (fise complete in toate cele 12 limbi).
+// Adds the additives from additives.more1/2.ts (full entries in all 12 languages).
+for (const [code, entry] of Object.entries({ ...additivesMore1, ...additivesMore2 })) {
+  if (!(additivesInfo as any)[code]) (additivesInfo as any)[code] = entry;
+}
 
 // Imbina traducerile DE/RU/PL/NL (din additives.extra.ts) peste limbile de baza.
 // Merges the DE/RU/PL/NL translations (from additives.extra.ts) over the base languages.

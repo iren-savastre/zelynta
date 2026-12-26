@@ -26,7 +26,7 @@ export default function AdvicePage() {
   const { width } = useWindowDimensions();
   const isDesktop = isWeb && width >= 900;
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const params = useLocalSearchParams<{ category?: string; name?: string; score?: string }>();
+  const params = useLocalSearchParams<{ category?: string; name?: string; score?: string; why?: string }>();
   const paletteEmoji = (PALETTES.find((p) => p.id === palette) || PALETTES[0]).emoji;
 
   const advice = getAdviceByCategory(params.category ?? "generic", i18n.language);
@@ -44,7 +44,25 @@ export default function AdvicePage() {
     if (score < 40) {
       childKind = "bad";
       childKey = pickLbl(adviceLabels.childrenWarn);
-      childText = pickLbl(adviceLabels.childrenBad);
+      // Motivele reale ale scorului slab (trimise de ecranul produsului), ex.
+      // „zahăr mult, multe grăsimi saturate" — nu lista fixa cu „aditivi".
+      // The real reasons for the poor score (sent by the product screen), e.g.
+      // "high sugar, high saturated fat" — not the fixed list with "additives".
+      const WHY: Record<string, Record<string, string>> = {
+        sugars: adviceLabels.whySugars,
+        saturatedFat: adviceLabels.whySaturatedFat,
+        salt: adviceLabels.whySalt,
+        energy: adviceLabels.whyEnergy,
+        additives: adviceLabels.whyAdditives,
+        noData: adviceLabels.whyNoData,
+      };
+      const why = String(params.why ?? "")
+        .split(",")
+        .filter((k) => WHY[k])
+        .map((k) => pickLbl(WHY[k]));
+      childText = why.length
+        ? pickLbl(adviceLabels.childrenBadWhy).replace("{why}", why.join(", "))
+        : pickLbl(adviceLabels.childrenBad);
     } else if (score < 66) {
       childKind = "moderate";
       childKey = pickLbl(adviceLabels.childrenWarn);

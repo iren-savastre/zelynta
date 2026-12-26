@@ -54,7 +54,7 @@ import {
   ocrImage,
   ocrSimilarity,
 } from "../utils/ocr";
-import { analyzeProduct, stripAdditives, productDisplay } from "../utils/score";
+import { analyzeProduct, looksLikeIngredientList, stripAdditives, productDisplay } from "../utils/score";
 import { PALETTES, useTheme, type ThemeColors } from "../utils/theme";
 
 // Placeholder pt produse scanate din poza (fara nume real) — se traduce live
@@ -659,12 +659,18 @@ export default function Index() {
       // digits wrong (e.g. "72%" read as "8%"). The photo's text goes in
       // ONLY if the product has no ingredients at all; additives from the photo are always added.
       const merged: any = { ...prevProduct };
-      const hasIngredients = Object.keys(prevProduct).some(
-        (k) =>
-          k.startsWith("ingredients_text") &&
-          String((prevProduct as any)[k] ?? "").trim()
+      // Un text care nu arata a lista (pret, tabel nutritional — ex. unele
+      // produse 7Days) nu conteaza ca ingrediente: il inlocuim cu poza si
+      // oferim trimiterea la Open Food Facts.
+      // A text that doesn't look like a list (price, nutrition table — e.g.
+      // some 7Days products) doesn't count as ingredients: we replace it with
+      // the photo and offer to send it to Open Food Facts.
+      const ingrKeys = Object.keys(prevProduct).filter((k) => k.startsWith("ingredients_text"));
+      const hasIngredients = ingrKeys.some((k) =>
+        looksLikeIngredientList(String((prevProduct as any)[k] ?? ""))
       );
       if (!hasIngredients) {
+        for (const k of ingrKeys) delete merged[k];
         merged.ingredients_text = segment;
         merged.lang = srcLang; // limba-sursa pentru traducerea automata // source language for automatic translation
         merged._ocr = true;
@@ -1939,8 +1945,18 @@ const additiveDesc = selectedAdditive ? selectedAdditive.desc : "";
               // verdict. (Jordan Kids toothpaste, code 7070866038342: the
               // database has the product and the photo, but not the
               // composition; Yuka has it from their own database.)
+              // Iar daca la „ingrediente" e alt text de pe ambalaj (pret,
+              // tabel nutritional — ex. unele produse 7Days), tot nu stim:
+              // cerem poza in loc sa spunem „niciun aditiv".
+              // And if the "ingredients" field holds other packaging text
+              // (price, nutrition table — e.g. some 7Days products), we still
+              // don't know: ask for a photo instead of saying "no additives".
               <Text style={styles.scoreUnknown}>
-                {ingredientsText.trim() ? t("noAdditives") : t("additivesUnknown")}
+                {!ingredientsText.trim()
+                  ? t("additivesUnknown")
+                  : looksLikeIngredientList(ingredientsText)
+                    ? t("noAdditives")
+                    : t("additivesDoubtful")}
               </Text>
             ) : (
               additives.map((add, idx) => (
@@ -2013,6 +2029,20 @@ const additiveDesc = selectedAdditive ? selectedAdditive.desc : "";
                       category: advice.category,
                       name: display.title || t("unknownName"),
                       score: String(score),
+                      // Motivele care au scazut scorul vizibil (pentru textul de la „Copii"):
+                      // nutrientii cu minim 5 puncte pierdute + „additives" doar daca un
+                      // aditiv chiar a penalizat produsul.
+                      // The reasons that visibly lowered the score (for the "Children" text):
+                      // nutrients that cost at least 5 points + "additives" only if an
+                      // additive actually penalized the product.
+                      why: [
+                        ...new Set(
+                          [...analysis.reasons]
+                            .sort((a, b) => a.delta - b.delta)
+                            .filter((r) => r.delta <= -5)
+                            .map((r) => (r.kind === "ingredient" ? "additives" : r.key))
+                        ),
+                      ].join(","),
                     },
                   })
                 }
