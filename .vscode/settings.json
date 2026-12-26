@@ -32,5 +32,6 @@
   "cSpell.enabled": false,
 
   "// CSS": "Hint-urile de performanta din @keyframes (transform/opacity) nu sunt erori.",
-  "css.lint.unknownProperties": "ignore"
+  "css.lint.unknownProperties": "ignore",
+  "python.terminal.useEnvFile": true
 }
