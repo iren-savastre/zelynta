@@ -38,6 +38,10 @@
   .spacer{flex:1}
   .back{font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;transition:.2s}
   .back:hover{background:var(--surface);color:var(--ink)}
+  .back{white-space:nowrap;flex-shrink:0}
+  @media (max-width:420px){.topbar .wrap{gap:8px;padding:0 14px}.back{font-size:13px;padding:7px 10px}}
+  .brand{flex-shrink:0}
+  @media (max-width:350px){.topbar .brand{font-size:0;gap:0}}
 
   /* Hero */
   .hero{position:relative;padding:64px 0 30px;text-align:center;overflow:hidden}
@@ -128,7 +132,7 @@
 <body>
 
   <div class="topbar"><div class="wrap">
-    <a class="brand" href="index.html"><img src="icon.png" alt="">Zelynta</a>
+    <a class="brand" href="index.html" aria-label="Zelynta"><img src="icon.png" alt="">Zelynta</a>
     <span class="spacer"></span>
     <div class="hwdd" id="hwdd">
       <button class="hwdd-cur" id="hwddCur" type="button" aria-haspopup="true" aria-expanded="false">
